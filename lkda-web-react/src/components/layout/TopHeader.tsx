@@ -3,10 +3,11 @@ import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/authStore'
 import { useNotifyStore } from '@/stores/notifyStore'
 import { useThemeStore } from '@/stores/themeStore'
+import { useBrandStore } from '@/stores/brandStore'
+import BrandLogo from '@/components/brand/BrandLogo'
 import {
   PanelLeftOpen,
   PanelLeftClose,
-  Gem,
   Bell,
   LogOut,
   Lock,
@@ -32,6 +33,7 @@ export default function TopHeader({
   const { userInfo, logout } = useAuthStore()
   const { todoCount } = useNotifyStore()
   const { theme, themeLabel, toggleTheme } = useThemeStore()
+  const appName = useBrandStore((s) => s.appName)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
   const userMenuRef = useRef<HTMLDivElement>(null)
 
@@ -73,9 +75,7 @@ export default function TopHeader({
       {/* Left */}
       <div className="flex items-center gap-3">
         {/* Brand glyph */}
-        <div className="w-[34px] h-[34px] rounded-btn flex items-center justify-center flex-shrink-0 text-primary bg-[var(--c-teal-dim)] border border-primary/35">
-          <Gem size={18} />
-        </div>
+        <BrandLogo size={34} />
 
         {/* Toggle Sidebar (desktop) */}
         <button
@@ -99,7 +99,7 @@ export default function TopHeader({
 
         {/* Title */}
         <span className="hidden sm:block font-serif text-[17px] font-bold tracking-wide">
-          莱矿·灵动智档
+          {appName}
         </span>
       </div>
 

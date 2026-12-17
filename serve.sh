@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ═══════════════════════════════════════════════════════════════
-# 莱矿-档案管理系统 · 一键启动脚本（后台常驻版）
+# 灵动档案系统 · 一键启动脚本（后台常驻版）
 #
 # 与 start.sh 的区别：本脚本把前后端各自放进独立会话（setsid）后台运行，
 # 启动完立即返回 —— 关闭终端 / 断开 SSH / 退出当前进程都不会把服务带停。
@@ -134,7 +134,7 @@ start_frontend() {
 do_start() {
   local mode="${1:-dev}"
   [[ "$mode" == "dev" || "$mode" == "prod" ]] || { err "未知模式 '$mode'（dev|prod）"; exit 1; }
-  title "莱矿-档案管理系统 启动（$mode 模式·后台常驻）"
+  title "灵动档案系统 启动（$mode 模式·后台常驻）"
   start_backend "$mode"
   start_frontend "$mode"
   echo ""

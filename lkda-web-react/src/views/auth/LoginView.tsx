@@ -6,13 +6,14 @@ import { z } from 'zod'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/authStore'
 import { useDictStore } from '@/stores/dictStore'
+import { useBrandStore } from '@/stores/brandStore'
+import BrandLogo from '@/components/brand/BrandLogo'
 import {
   AlertCircle,
   Eye,
   EyeOff,
   User,
   Lock,
-  Gem,
   ArrowRight,
   KeyRound,
   Check,
@@ -34,6 +35,7 @@ export default function LoginView() {
   const [searchParams] = useSearchParams()
   const { login } = useAuthStore()
   const { loadAll } = useDictStore()
+  const { appName, orgName } = useBrandStore()
   const [loading, setLoading] = useState(false)
   const [shake, setShake] = useState(false)
   const [showPwd, setShowPwd] = useState(false)
@@ -89,15 +91,15 @@ export default function LoginView() {
 
           <div className="login-side-copy">
             <span className="eyebrow" style={{ color: 'rgba(255,255,255,.7)' }}>
-              莱矿集团 · 档案管理中心
+              {orgName && orgName !== appName ? `${orgName} · 档案管理中心` : '智慧档案 · 全生命周期管理'}
             </span>
-            <h1 className="login-vert">灵动智档</h1>
+            <h1 className="login-vert">{appName}</h1>
             <p className="grotesk login-side-sub">LINGDONG · SMART ARCHIVES</p>
           </div>
 
           <div className="login-side-foot mono">
-            <span>地质 · 采矿 · 安全 · 设备 · 财务 · 行政</span>
-            <span>六大门类 · 全生命周期管理</span>
+            <span>文书 · 科技 · 会计 · 人事 · 声像</span>
+            <span>多门类 · 全生命周期管理</span>
           </div>
         </aside>
 
@@ -105,18 +107,16 @@ export default function LoginView() {
         <main className="login-main">
           <form className="login-card" onSubmit={handleSubmit(onSubmit)}>
             <div className="brandmark">
-              <span className="bm-glyph">
-                <Gem size={20} />
-              </span>
+              <BrandLogo size={38} />
               <div className="col">
-                <strong className="bm-name">灵动智档</strong>
+                <strong className="bm-name">{appName}</strong>
                 <span className="eyebrow">ARCHIVE COMMAND</span>
               </div>
             </div>
 
             <div className="login-h">
               <h2>欢迎回来</h2>
-              <p className="login-hint">请使用工号或账号登录档案管理系统</p>
+              <p className="login-hint">请使用工号或账号登录</p>
             </div>
 
             <div className="field">

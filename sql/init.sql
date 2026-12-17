@@ -1,14 +1,14 @@
 -- ===========================================================
--- 莱矿-档案管理系统 数据库初始化脚本
+-- 灵动档案系统 数据库初始化脚本
 -- 数据库版本: MySQL 8.0
 -- 字符集: utf8mb4 / utf8mb4_0900_ai_ci
 -- ===========================================================
 
-CREATE DATABASE IF NOT EXISTS `laikuang_archive`
+CREATE DATABASE IF NOT EXISTS `lingdong_archive`
   DEFAULT CHARACTER SET utf8mb4
   DEFAULT COLLATE utf8mb4_0900_ai_ci;
 
-USE `laikuang_archive`;
+USE `lingdong_archive`;
 
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
@@ -279,11 +279,11 @@ CREATE TABLE `sys_notification` (
 
 -- 根部门
 INSERT INTO `sys_dept` (`dept_id`, `dept_name`, `parent_id`, `sort_order`)
-VALUES (1, '莱矿集团', 0, 0);
+VALUES (1, '本单位', 0, 0);
 
 -- 档案管理部门
 INSERT INTO `sys_dept` (`dept_id`, `dept_name`, `parent_id`, `sort_order`)
-VALUES (2, '档案管理部', 1, 1);
+VALUES (2, '档案室', 1, 1);
 
 -- 默认管理员账号
 -- 密码为 Admin@123（Argon2id 哈希），首次部署后请立即通过系统修改密码
@@ -315,46 +315,52 @@ INSERT INTO `sys_dict_item` (`dict_code`, `item_value`, `item_label`, `sort_orde
   ('archive_status', '2', '待确认',   3),
   ('archive_status', '3', '已正式归档', 4);
 
--- 数据字典：一级类目 (category_l1)
+-- 数据字典：类目（三级树形，parent_value 关联上级 item_value）
+-- 档号格式：全宗号.一级类目.二级类目.三级类目.设备代号.案卷号，item_value 直接参与档号拼接。
+-- 以下为通用示例，部署后请在「系统管理 → 数据字典」按本单位分类方案调整。
 INSERT INTO `sys_dict` (`dict_code`, `dict_name`) VALUES ('category_l1', '一级类目');
-INSERT INTO `sys_dict_item` (`dict_code`, `item_value`, `item_label`, `sort_order`) VALUES
-  ('category_l1', '01', '01', 1),
-  ('category_l1', '02', '02', 2),
-  ('category_l1', '03', '03', 3),
-  ('category_l1', '04', '04', 4),
-  ('category_l1', '05', '05', 5),
-  ('category_l1', '8',  '8',  6);
+INSERT INTO `sys_dict_item` (`dict_code`, `item_value`, `item_label`, `parent_value`, `sort_order`) VALUES
+  ('category_l1', '01', '文书档案', NULL, 1),
+  ('category_l1', '02', '科技档案', NULL, 2),
+  ('category_l1', '03', '会计档案', NULL, 3),
+  ('category_l1', '04', '人事档案', NULL, 4),
+  ('category_l1', '05', '声像档案', NULL, 5);
 
--- 数据字典：二级类目 (category_l2)
 INSERT INTO `sys_dict` (`dict_code`, `dict_name`) VALUES ('category_l2', '二级类目');
-INSERT INTO `sys_dict_item` (`dict_code`, `item_value`, `item_label`, `sort_order`) VALUES
-  ('category_l2', 'A',  'A',  1),
-  ('category_l2', 'B',  'B',  2),
-  ('category_l2', 'C',  'C',  3),
-  ('category_l2', 'D',  'D',  4),
-  ('category_l2', '01', '01', 5);
+INSERT INTO `sys_dict_item` (`dict_code`, `item_value`, `item_label`, `parent_value`, `sort_order`) VALUES
+  ('category_l2', '0101', '党群工作',   '01', 1),
+  ('category_l2', '0102', '行政管理',   '01', 2),
+  ('category_l2', '0103', '经营管理',   '01', 3),
+  ('category_l2', '0201', '基建工程',   '02', 1),
+  ('category_l2', '0202', '设备仪器',   '02', 2),
+  ('category_l2', '0203', '科研项目',   '02', 3),
+  ('category_l2', '0301', '会计凭证',   '03', 1),
+  ('category_l2', '0302', '会计账簿',   '03', 2),
+  ('category_l2', '0303', '财务报告',   '03', 3),
+  ('category_l2', '0401', '干部档案',   '04', 1),
+  ('category_l2', '0402', '职工档案',   '04', 2),
+  ('category_l2', '0501', '照片档案',   '05', 1),
+  ('category_l2', '0502', '音视频档案', '05', 2);
+
+INSERT INTO `sys_dict` (`dict_code`, `dict_name`) VALUES ('category_l3', '三级类目');
+INSERT INTO `sys_dict_item` (`dict_code`, `item_value`, `item_label`, `parent_value`, `sort_order`) VALUES
+  ('category_l3', '010201', '综合事务', '0102', 1),
+  ('category_l3', '010202', '规章制度', '0102', 2),
+  ('category_l3', '010301', '合同协议', '0103', 1),
+  ('category_l3', '010302', '计划统计', '0103', 2),
+  ('category_l3', '020101', '立项审批', '0201', 1),
+  ('category_l3', '020102', '设计施工', '0201', 2),
+  ('category_l3', '020103', '竣工验收', '0201', 3),
+  ('category_l3', '020201', '购置安装', '0202', 1),
+  ('category_l3', '020202', '运行维护', '0202', 2);
 
 -- 数据字典：全宗号 (fonds_no)
 INSERT INTO `sys_dict` (`dict_code`, `dict_name`) VALUES ('fonds_no', '全宗号');
 INSERT INTO `sys_dict_item` (`dict_code`, `item_value`, `item_label`, `sort_order`) VALUES
-  ('fonds_no', '01',     '01',     1),
-  ('fonds_no', 'LK-001', 'LK-001', 2),
-  ('fonds_no', 'LK-002', 'LK-002', 3),
-  ('fonds_no', 'LK-003', 'LK-003', 4),
-  ('fonds_no', 'LK-004', 'LK-004', 5),
-  ('fonds_no', 'LK-005', 'LK-005', 6);
+  ('fonds_no', '01', '01', 1);
 
--- 数据字典：设备代号 (equipment_code)
+-- 数据字典：设备代号 (equipment_code)，可选字段，默认无字典项，按需在系统中维护
 INSERT INTO `sys_dict` (`dict_code`, `dict_name`) VALUES ('equipment_code', '设备代号');
-INSERT INTO `sys_dict_item` (`dict_code`, `item_value`, `item_label`, `sort_order`) VALUES
-  ('equipment_code', 'DJ-01', 'DJ-01', 1),
-  ('equipment_code', 'DJ-02', 'DJ-02', 2),
-  ('equipment_code', 'DQ-01', 'DQ-01', 3),
-  ('equipment_code', 'DQ-02', 'DQ-02', 4),
-  ('equipment_code', 'KT-01', 'KT-01', 5),
-  ('equipment_code', 'KT-02', 'KT-02', 6),
-  ('equipment_code', 'TJ-01', 'TJ-01', 7),
-  ('equipment_code', 'TJ-02', 'TJ-02', 8);
 
 -- ===========================================================
 -- 分区扩容示例（每年新增时执行，将 p_future 切分出新年度分区）

@@ -15,8 +15,8 @@
     <groupId>com.laikuang</groupId>
     <artifactId>archive</artifactId>
     <version>1.0.0</version>
-    <name>laikuang-archive</name>
-    <description>莱矿-档案管理系统</description>
+    <name>lingdong-archive</name>
+    <description>灵动档案系统</description>
 
     <properties>
         <java.version>17</java.version>

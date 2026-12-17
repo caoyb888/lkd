@@ -366,7 +366,7 @@ class Sprint2IntegrationTest {
         // 标题类文本在 HTML 中含 &#160; 等空白，统一去除后断言
         String allText = pdfText(bytes).replaceAll("[\\s ]+", "");
 
-        assertTrue(allText.contains("莱矿档案室"), "应包含封皮落款");
+        assertTrue(allText.contains("档案室"), "应包含封皮落款");
         assertTrue(allText.contains("案卷题名"), "应包含封皮题名区");
         assertTrue(allText.contains("档号：" + volume.getArchiveNo()), "应包含档号");
         assertTrue(allText.contains("案卷目录"), "应包含案卷目录标题");

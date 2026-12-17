@@ -126,7 +126,7 @@ class ArchiveFileServiceTest {
     @DisplayName("新建文件：案卷不存在，应拦截")
     void createFileWithNonExistentVolumeShouldFail() {
         ArchiveFileSaveDTO dto = buildFileDto(testVolume);
-        dto.setVolumeNo("NOT_EXIST");
+        dto.setArchiveNo("NOT_EXIST"); // 关联键为档号（archiveNo + year）
         BusinessException ex = assertThrows(BusinessException.class,
                 () -> fileService.createFile(dto));
         assertTrue(ex.getMessage().contains("不存在"));
@@ -209,7 +209,7 @@ class ArchiveFileServiceTest {
         fileService.createFile(buildFileDto(testVolume, 2));
         fileService.createFile(buildFileDto(testVolume, 1));
 
-        var list = fileService.listFilesByVolume(testVolume.getVolumeNo(), testVolume.getYear());
+        var list = fileService.listFilesByVolume(testVolume.getArchiveNo(), testVolume.getYear());
         assertEquals(2, list.size());
         assertTrue(list.get(0).getSeqNo() <= list.get(1).getSeqNo());
     }

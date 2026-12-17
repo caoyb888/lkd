@@ -1,5 +1,5 @@
 # ───────────────────────────────────────────────────────────────
-# 莱矿-档案管理系统 后端 systemd 服务单元
+# 灵动档案系统 后端 systemd 服务单元
 # 安装:  sudo cp deploy/lkda.service /etc/systemd/system/lkda.service
 #        sudo systemctl daemon-reload
 #        sudo systemctl enable --now lkda

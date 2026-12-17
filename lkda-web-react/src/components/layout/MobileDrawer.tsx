@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/authStore'
+import { useBrandStore } from '@/stores/brandStore'
+import BrandLogo from '@/components/brand/BrandLogo'
 import { rawMenuTree, filterMenuTree, type MenuItem } from '@/lib/menu'
 import {
   LayoutDashboard,
@@ -58,6 +60,7 @@ export default function MobileDrawer({ open, onClose }: MobileDrawerProps) {
   const navigate = useNavigate()
   const location = useLocation()
   const { userInfo } = useAuthStore()
+  const appName = useBrandStore((s) => s.appName)
   const menuTree = filterMenuTree(rawMenuTree, userInfo?.role)
   const [openedKeys, setOpenedKeys] = useState<string[]>([])
 
@@ -96,7 +99,10 @@ export default function MobileDrawer({ open, onClose }: MobileDrawerProps) {
       >
         {/* Header */}
         <div className="h-[60px] flex items-center justify-between px-4 border-b border-[var(--color-border-light)]">
-          <span className="font-bold text-[var(--color-slate-title)]">莱矿·灵动智档</span>
+          <span className="flex items-center gap-2 font-bold text-[var(--color-slate-title)]">
+            <BrandLogo size={28} />
+            {appName}
+          </span>
           <button
             onClick={onClose}
             className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-[var(--color-bg-lighter)] transition-colors"

@@ -6,7 +6,7 @@
 
 @layer base {
   /* ============================================================
-     灵动智档 · 岩层 (STRATA) — global tokens (single theme)
+     灵动档案 · 岩层 (STRATA) — global tokens (single theme)
      Dark/basalt is the one and only theme. The old light/dark/
      ocean theme switcher (themeStore) has been removed; these
      tokens on :root apply unconditionally.
@@ -72,7 +72,7 @@
   }
 
   /* ============================================================
-     灵动智档 · 本色 (LIMESTONE) — second / light scheme
+     灵动档案 · 本色 (LIMESTONE) — second / light scheme
      Opt-in via <html data-theme="light"> (see themeStore).
      Only the raw STRATA tokens are re-declared; every --color-*
      alias and component class references these via var(), so the

@@ -1,8 +1,12 @@
 package com.laikuang.archive.volume.service.print;
 
+import com.laikuang.archive.common.config.BrandProperties;
 import com.laikuang.archive.file.domain.entity.ArchiveFile;
 import com.laikuang.archive.volume.domain.entity.ArchiveVolume;
 import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
@@ -15,7 +19,9 @@ import java.util.List;
  * 档案打印 PDF 生成器（OpenHTMLToPDF）。
  * 用 HTML/CSS 模板渲染后转 PDF，确保与前端打印预览格式一致。
  */
+@Slf4j
 @Component
+@RequiredArgsConstructor
 public class ArchivePdfGenerator {
 
     private static final String TYPE_COVER          = "cover";
@@ -23,8 +29,17 @@ public class ArchivePdfGenerator {
     private static final String TYPE_VOL_CATALOGUE  = "volume-catalogue";
     private static final String TYPE_FILE_CATALOGUE = "file-catalogue";
 
-    /** 系统中文黑体路径（Linux 常见） */
-    private static final String FONT_PATH = "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc";
+    /** 中文字体候选路径（Debian/Ubuntu、RHEL/openEuler、Alpine 及 Docker 镜像） */
+    private static final List<String> FONT_CANDIDATES = List.of(
+            "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
+            "/usr/share/fonts/wqy-zenhei/wqy-zenhei.ttc",
+            "/usr/share/fonts/wenquanyi/wqy-zenhei/wqy-zenhei.ttc");
+
+    private final BrandProperties brand;
+
+    /** 可选：显式指定中文字体文件（环境变量 PDF_FONT_PATH），为空则按候选路径探测 */
+    @Value("${archive.print.font-path:}")
+    private String fontPath;
 
     public byte[] generate(ArchiveVolume v, List<ArchiveFile> files, String type) throws Exception {
         String html = buildHtml(v, files, type);
@@ -83,7 +98,7 @@ public class ArchivePdfGenerator {
             + "      <td style=\"width:22mm;border-right:2px solid #000;background:#F8FAFC;text-align:center;vertical-align:middle;font-size:8pt;line-height:1.8;\">\n"
             + "        <div style=\"display:inline-block;text-align:center;\">\n"
             + "          <span style=\"color:#64748B;\">全<br/>宗<br/>名<br/>称</span><br/><br/>\n"
-            + "          <span style=\"font-size:9pt;font-weight:bold;\">莱<br/>矿</span><br/><br/><br/>\n"
+            + "          <span style=\"font-size:9pt;font-weight:bold;\">" + vertical(brand.getCoverShort()) + "</span><br/><br/><br/>\n"
             + "          <span style=\"color:#64748B;\">保<br/>管<br/>期<br/>限</span><br/><br/>\n"
             + "          <span style=\"font-size:9pt;font-weight:bold;\">" + retention + "</span>\n"
             + "        </div>\n"
@@ -111,7 +126,7 @@ public class ArchivePdfGenerator {
             + "          <strong style=\"font-size:12pt;border-bottom:1px solid #000;padding:0 6px;\">" + pages + "</strong>\n"
             + "        </div>\n"
             + "        <div style=\"margin-top:40mm;text-align:center;border-top:1.5px solid #000;padding-top:6mm;\">\n"
-            + "          <span style=\"font-size:13pt;font-weight:bold;letter-spacing:4px;\">莱矿档案室</span>\n"
+            + "          <span style=\"font-size:13pt;font-weight:bold;letter-spacing:4px;\">" + esc(orDash(brand.getArchiveRoom())) + "</span>\n"
             + "        </div>\n"
             + "      </td>\n"
             + "    </tr>\n"
@@ -295,8 +310,8 @@ public class ArchivePdfGenerator {
         builder.toStream(os);
 
         // 注册系统字体，确保中文正常显示
-        File fontFile = new File(FONT_PATH);
-        if (fontFile.exists()) {
+        File fontFile = resolveFont();
+        if (fontFile != null) {
             builder.useFont(fontFile, "WenQuanYi Zen Hei");
             builder.useFont(fontFile, "SimSun");
             builder.useFont(fontFile, "宋体");
@@ -308,8 +323,33 @@ public class ArchivePdfGenerator {
 
     // ── 工具 ─────────────────────────────────────────────────────
 
+    private File resolveFont() {
+        if (StringUtils.hasText(fontPath)) {
+            File f = new File(fontPath);
+            if (f.isFile()) return f;
+            log.warn("PDF 字体文件不存在: {}，改为自动探测", fontPath);
+        }
+        for (String candidate : FONT_CANDIDATES) {
+            File f = new File(candidate);
+            if (f.isFile()) return f;
+        }
+        log.warn("未找到中文字体（wqy-zenhei），PDF 中文将无法显示，请安装字体或设置 PDF_FONT_PATH");
+        return null;
+    }
+
     private String orDash(String value) {
         return StringUtils.hasText(value) ? value : "—";
+    }
+
+    /** 竖排：逐字转义后以 &lt;br/&gt; 连接（封皮"全宗名称"栏） */
+    private String vertical(String text) {
+        String s = orDash(text);
+        StringBuilder sb = new StringBuilder();
+        s.codePoints().forEach(cp -> {
+            if (sb.length() > 0) sb.append("<br/>");
+            sb.append(esc(new String(Character.toChars(cp))));
+        });
+        return sb.toString();
     }
 
     /** HTML 转义，防止 XSS 和破坏标签结构 */

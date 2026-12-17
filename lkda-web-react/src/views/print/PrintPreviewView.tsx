@@ -18,6 +18,7 @@ import { FileApi } from '@/api/file'
 import { PrintApi } from '@/api/print'
 import type { PrintType } from '@/api/print'
 import { useDictStore } from '@/stores/dictStore'
+import { useBrandStore } from '@/stores/brandStore'
 import EmptyState from '@/components/EmptyState'
 import { cn } from '@/lib/utils'
 
@@ -43,6 +44,7 @@ export default function PrintPreviewView() {
   const { volumeId } = useParams<{ volumeId: string }>()
   const [searchParams] = useSearchParams()
   const dictStore   = useDictStore()
+  const { coverShort, archiveRoom } = useBrandStore()
 
   const id            = Number(volumeId)
   const yearFromQuery = searchParams.get('year') || undefined
@@ -190,7 +192,7 @@ export default function PrintPreviewView() {
                   <div className="cover-left-strip">
                     <div className="cover-strip-item">
                       <span className="cover-strip-label">全宗名称</span>
-                      <span className="cover-strip-value">莱矿</span>
+                      <span className="cover-strip-value">{coverShort}</span>
                     </div>
                     <div className="cover-strip-item">
                       <span className="cover-strip-label">保管期限</span>
@@ -230,7 +232,7 @@ export default function PrintPreviewView() {
                       </span>
                     </div>
                     <div className="cover-footer">
-                      <span className="cover-footer-name">莱矿档案室</span>
+                      <span className="cover-footer-name">{archiveRoom}</span>
                     </div>
                   </div>
                 </div>

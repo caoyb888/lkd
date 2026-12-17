@@ -99,8 +99,8 @@ class ArchiveVolumeServiceTest {
 
         assertNotNull(preview.getSuggestedVolumeNo());
         assertNotNull(preview.getArchiveNo());
-        // 已存在一个案卷，推荐案卷号应为 002
-        assertEquals("002", preview.getSuggestedVolumeNo());
+        // 已存在一个案卷，推荐案卷号应为 02（案卷号两位，见 69f3dbd）
+        assertEquals("02", preview.getSuggestedVolumeNo());
     }
 
     // ==================== 草稿修改与删除 ====================

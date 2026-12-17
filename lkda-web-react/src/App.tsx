@@ -1,7 +1,9 @@
+import { useEffect } from 'react'
 import { RouterProvider } from 'react-router-dom'
 import { QueryClient, QueryClientProvider, QueryCache, MutationCache } from '@tanstack/react-query'
 import { router } from '@/routes'
 import { Toaster, toast } from 'sonner'
+import { useBrandStore } from '@/stores/brandStore'
 
 const queryClient = new QueryClient({
   queryCache: new QueryCache({
@@ -23,6 +25,11 @@ const queryClient = new QueryClient({
 })
 
 function App() {
+  const loadBranding = useBrandStore((s) => s.load)
+  useEffect(() => {
+    loadBranding()
+  }, [loadBranding])
+
   return (
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />

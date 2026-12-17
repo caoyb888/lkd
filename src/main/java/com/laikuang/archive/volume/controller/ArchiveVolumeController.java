@@ -2,6 +2,7 @@ package com.laikuang.archive.volume.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.laikuang.archive.common.config.BrandProperties;
 import com.laikuang.archive.common.constant.PermissionConstants;
 import com.laikuang.archive.common.domain.PageQuery;
 import com.laikuang.archive.common.result.Result;
@@ -52,6 +53,7 @@ import java.util.Collections;
 public class ArchiveVolumeController {
 
     private final ArchiveVolumeService volumeService;
+    private final BrandProperties brand;
 
     // ==================== 草稿操作（archive:create）====================
 
@@ -275,7 +277,7 @@ public class ArchiveVolumeController {
         example.setCategoryCode("分类号示例");
         example.setLocationNo("A-01-02");
         example.setCopies(2);
-        example.setOrganization("莱矿档案室");
+        example.setOrganization(brand.getOrgName());
 
         EasyExcel.write(response.getOutputStream(), ArchiveVolumeImportDTO.class)
                 .sheet("案卷目录")

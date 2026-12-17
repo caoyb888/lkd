@@ -1,4 +1,4 @@
-# 莱矿-档案管理系统 · 生产部署物料（SQL Server 版）
+# 灵动档案系统 · 生产部署物料（SQL Server 版）
 
 目标机：**12 核 / 32G / Ubuntu 24.04**，数据库 **Microsoft SQL Server**，**有域名、需签发证书**。
 

@@ -1,10 +1,12 @@
-# 莱矿-档案管理系统 CLAUDE.md
+# 灵动档案系统 CLAUDE.md
 
 ## 项目概述
 
-莱矿档案管理系统是一个**前后端分离单体 MVC 架构**的企业级档案管理平台，实现"案卷-文件"两级传统档案的全生命周期管理。系统涵盖档案编目录入、借阅审批、生命周期流转、打印导出、安全审计等核心功能。
+灵动档案系统是一个**前后端分离单体 MVC 架构**的企业级档案管理平台，实现"案卷-文件"两级传统档案的全生命周期管理。系统涵盖档案编目录入、借阅审批、生命周期流转、打印导出、安全审计等核心功能。
 
 > **前端目录约定**：当前系统使用的前端界面位于 `lkda-web-react/`（React 技术栈）。`lkda-web/`（Vue 技术栈）已弃用。今后所有页面修改均在 `lkda-web-react/` 目录下进行。
+
+> **品牌约定**：系统为通用档案系统，**严禁**在代码中硬编码单位名称、系统名称。品牌信息统一来自 `application.yml → archive.brand.*`（环境变量 `APP_NAME / ORG_NAME / COVER_SHORT / ARCHIVE_ROOM`），后端注入 `BrandProperties`，前端通过匿名接口 `GET /api/system/branding` 读取到 `brandStore`。图标源文件为 `lkda-web-react/public/logo.svg`，组件为 `BrandLogo`。
 
 ## 开发、测试与运行环境（强制执行）
 
@@ -208,7 +210,7 @@ log.info("[AUDIT-DESTROY] 操作用户ID: {}, 操作人: {}, 业务类型: 销�
 
 格式：`全宗号.一级类目.二级类目.三级类目.设备代号.案卷号`
 
-示例：`01.8.01.0101.01.003`
+示例：`01.01.0102.010201.01`（设备代号可选，此例省略；案卷号两位）
 
 生成时机：用户填完前置下拉框后，前端发异步请求，后端查询当前组合下最大 `volume_no` +1 拼接返回预览。**确认归档时后端再次校验唯一性**（唯一索引 `uk_archive_no_year`）。
 
@@ -283,11 +285,12 @@ ALTER TABLE `archive_volume` REORGANIZE PARTITION p_future INTO (
 - 任一行出错：**全单回滚**，明确报告"第 X 行第 Y 列格式错误"。
 - 导入成功后状态初始化为**待审核（status=1）**。
 
-## Word 打印规范
+## 打印规范（PDF）
 
-- 模板文件放置于后端资源目录，使用 `{{variable}}` 占位符（`poi-tl` 引擎）。
-- 打印内容：档案盒封皮、侧脊、案卷目录、卷内文件目录。
-- 后端渲染后以二进制文件流返回，前端直接下载 `.docx`。
+- 后端 `ArchivePdfGenerator` 用 HTML/CSS 模板经 OpenHTMLToPDF 渲染为 PDF，格式与前端打印预览保持一致。
+- 打印内容：档案盒封皮、侧脊、案卷目录、卷内文件目录；可按 `type` 单独输出。
+- 封皮"全宗名称"与落款取自品牌配置（`coverShort` / `archiveRoom`）。
+- 运行环境需安装中文字体 wqy-zenhei（Debian: `fonts-wqy-zenhei`；openEuler/RHEL: `wqy-zenhei-fonts`），常见安装路径自动探测，也可用 `PDF_FONT_PATH` 指定，否则中文缺字。
 
 ## 代码评审门禁
 

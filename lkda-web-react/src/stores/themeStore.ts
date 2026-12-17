@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
 /**
- * 灵动智档 双色方案 (STRATA dual scheme)
+ * 灵动档案 双色方案 (STRATA dual scheme)
  *  - 'dark'  岩层 / 玄武岩 (basalt)   — 默认主题
  *  - 'light' 本色 / 石灰岩 (limestone) — 第二方案
  *
