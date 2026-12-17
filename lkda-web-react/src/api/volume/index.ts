@@ -1,6 +1,11 @@
 import { Http } from '@/lib/http'
 import type { Page } from '@/types/api'
-import type { ArchiveVolumeListVO, ArchiveVolumeDetailVO, ApproveLogVO } from '@/types/vo'
+import type {
+  ArchiveVolumeListVO,
+  ArchiveVolumeDetailVO,
+  ApproveLogVO,
+  ArchiveNoPreviewVO,
+} from '@/types/vo'
 
 export interface VolumeQueryDTO {
   year?: string
@@ -24,7 +29,8 @@ export interface ArchiveVolumeSaveDTO {
   categoryL1: string
   categoryL2?: string
   categoryL3?: string
-  deviceCode: string
+  /** 设备代号可选，空串表示不使用 */
+  deviceCode?: string
   volumeTitle: string
   compileUnit?: string
   securityLevel?: string
@@ -44,7 +50,7 @@ export interface ArchiveNoPreviewDTO {
   categoryL1: string
   categoryL2?: string
   categoryL3?: string
-  deviceCode: string
+  deviceCode?: string
   year: string
 }
 
@@ -72,7 +78,11 @@ export const VolumeApi = {
     Http.get<ArchiveVolumeDetailVO>(`/volume/by-archive-no?archiveNo=${encodeURIComponent(archiveNo)}`),
 
   previewNo: (params: ArchiveNoPreviewDTO) =>
-    Http.get<string>('/volume/archive-no/preview', { params }),
+    Http.get<ArchiveNoPreviewVO>('/volume/archive-no/preview', { params }),
+
+  /** 当前用户的草稿（待归档）分页 */
+  draftPage: (params: { current: number; size: number }) =>
+    Http.get<Page<ArchiveVolumeListVO>>('/volume/draft-page', { params }),
 
   saveDraft: (data: ArchiveVolumeSaveDTO) =>
     Http.post<ArchiveVolumeDetailVO>('/volume', data),

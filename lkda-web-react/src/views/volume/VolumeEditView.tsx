@@ -1,11 +1,10 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { useQuery, useMutation } from '@tanstack/react-query'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import * as z from 'zod'
 import { toast } from 'sonner'
-import { format, parseISO } from 'date-fns'
 import {
   ArrowLeft,
   FolderCheck,
@@ -13,6 +12,9 @@ import {
   FileCheck,
   FileText,
   Loader2,
+  Plus,
+  Paperclip,
+  ListOrdered,
 } from 'lucide-react'
 
 import PageHeader from '@/components/PageHeader'
@@ -20,7 +22,6 @@ import BottomActionBar from '@/components/BottomActionBar'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { NumberInput } from '@/components/ui/number-input'
-import { DatePicker } from '@/components/ui/date-picker'
 import {
   Select,
   SelectTrigger,
@@ -30,7 +31,12 @@ import {
 } from '@/components/ui/select'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import FileEditDrawer from '@/components/file/FileEditDrawer'
+import FileDetailDrawer from '@/components/file/FileDetailDrawer'
+import { DateStringField, FieldLabel, ErrorText } from '@/components/file/fields'
 import { VolumeApi, type ArchiveVolumeSaveDTO } from '@/api/volume'
+import { FileApi } from '@/api/file'
+import type { ArchiveFileListVO } from '@/types/vo'
 import { useAuthStore } from '@/stores/authStore'
 import { useDictStore } from '@/stores/dictStore'
 import { cn } from '@/lib/utils'
@@ -56,7 +62,7 @@ const formSchema = z.object({
   categoryL1: z.string().min(1, '请选择一级类目'),
   categoryL2: z.string().optional(),
   categoryL3: z.string().optional(),
-  deviceCode: z.string().min(1, '请选择设备代号'),
+  deviceCode: z.string().optional(),
   volumeTitle: z.string().min(1, '请输入案卷题名').max(200, '不超过 200 字'),
   compileUnit: z.string().optional(),
   securityLevel: z.string().optional(),
@@ -73,27 +79,14 @@ const formSchema = z.object({
 
 type FormData = z.infer<typeof formSchema>
 
-/* ── 日期字符串 ↔ Date 转换组件 ─────────────────────────────── */
-function DateStringField({
-  value,
-  onChange,
-  placeholder,
-  disabled,
-}: {
-  value?: string
-  onChange: (v?: string) => void
-  placeholder?: string
-  disabled?: boolean
-}) {
-  const date = value ? parseISO(value) : undefined
-  return (
-    <DatePicker
-      value={date}
-      onChange={(d) => onChange(d ? format(d, 'yyyy-MM-dd') : undefined)}
-      placeholder={placeholder}
-      disabled={disabled}
-    />
-  )
+/** 可选下拉的"不填"项（Radix Select 不允许空串作为选项值） */
+const NONE = '__none__'
+const toSelect = (v?: string) => v || NONE
+const fromSelect = (v: string) => (v === NONE ? '' : v)
+
+/** 拼接档号：全宗号.一级[.二级][.三级][.设备代号].案卷号（与后端 buildArchiveNo 一致） */
+function joinArchiveNo(parts: (string | undefined)[], volumeNo: string) {
+  return [...parts.filter(Boolean), volumeNo].join('.')
 }
 
 /* ── 表单区块组件 ───────────────────────────────────────────── */
@@ -122,27 +115,6 @@ function FormSection({
   )
 }
 
-/* ── 表单字段包装 ───────────────────────────────────────────── */
-function FieldLabel({
-  children,
-  required,
-}: {
-  children: React.ReactNode
-  required?: boolean
-}) {
-  return (
-    <label className="mb-1.5 block text-sm font-medium text-slate-body">
-      {children}
-      {required && <span className="ml-0.5 text-red-400">*</span>}
-    </label>
-  )
-}
-
-function ErrorText({ message }: { message?: string }) {
-  if (!message) return null
-  return <p className="mt-1 text-xs text-red-400">{message}</p>
-}
-
 /* ── 页面组件 ───────────────────────────────────────────────── */
 export default function VolumeEditView() {
   const navigate = useNavigate()
@@ -150,6 +122,7 @@ export default function VolumeEditView() {
   const [searchParams] = useSearchParams()
   const authStore = useAuthStore()
   const dictStore = useDictStore()
+  const queryClient = useQueryClient()
 
   const recordId = id ? Number(id) : undefined
   const isEdit = !!recordId
@@ -161,8 +134,6 @@ export default function VolumeEditView() {
   /* ── 字典 ─────────────────────────────────────────────────── */
   const fondsNoOptions = dictStore.getItems('fonds_no')
   const categoryL1Options = dictStore.getItems('category_l1')
-  const categoryL2Options = dictStore.getItems('category_l2')
-  const categoryL3Options = dictStore.getItems('category_l3')
   const equipCodeOptions = dictStore.getItems('equipment_code')
   const securityOptions = dictStore.getItems('security_level')
   const retentionOptions = dictStore.getItems('retention_period')
@@ -195,20 +166,23 @@ export default function VolumeEditView() {
   const watchCategoryL1 = form.watch('categoryL1')
   const watchCategoryL2 = form.watch('categoryL2')
 
-  /* ── 类目联动 ─────────────────────────────────────────────── */
-  useEffect(() => {
-    if (watchCategoryL1) return
-    form.setValue('categoryL2', '', { shouldValidate: false })
-    form.setValue('categoryL3', '', { shouldValidate: false })
-  }, [watchCategoryL1, form])
+  /* ── 类目联动：二级按一级过滤，三级按二级过滤；上级变化时清空下级 ── */
+  const categoryL2Options = dictStore.getChildren('category_l2', watchCategoryL1)
+  const categoryL3Options = dictStore.getChildren('category_l3', watchCategoryL2)
 
-  useEffect(() => {
-    if (watchCategoryL2) return
-    form.setValue('categoryL3', '', { shouldValidate: false })
-  }, [watchCategoryL2, form])
+  function changeCategoryL1(v: string) {
+    form.setValue('categoryL1', v, { shouldValidate: true })
+    form.setValue('categoryL2', '')
+    form.setValue('categoryL3', '')
+  }
+
+  function changeCategoryL2(v: string) {
+    form.setValue('categoryL2', fromSelect(v))
+    form.setValue('categoryL3', '')
+  }
 
   /* ── 编辑回填 ─────────────────────────────────────────────── */
-  const { isLoading: detailLoading } = useQuery({
+  const { data: detail, isLoading: detailLoading } = useQuery({
     queryKey: ['volume', 'detail', recordId, yearFromQuery],
     queryFn: async () => {
       if (!recordId) return null
@@ -222,40 +196,42 @@ export default function VolumeEditView() {
         year = pageRes.records[0]?.year
       }
       if (!year) throw new Error('无法确定案卷年度')
-      const detail = await VolumeApi.detail(recordId, year)
-      setCurrentStatus(detail.status)
+      const d = await VolumeApi.detail(recordId, year)
+      setCurrentStatus(d.status)
 
       form.reset({
-        fondsNo: detail.fondsNo ?? '',
-        year: detail.year ?? String(CURRENT_YEAR),
-        categoryL1: detail.categoryL1 ?? '',
-        categoryL2: detail.categoryL2 ?? '',
-        categoryL3: detail.categoryL3 ?? '',
-        deviceCode: detail.deviceCode ?? '',
-        volumeTitle: detail.volumeTitle ?? '',
-        compileUnit: detail.compileUnit ?? '',
-        securityLevel: detail.securityLevel ?? '',
-        retentionPeriod: detail.retentionPeriod ?? '',
-        copies: detail.copies ?? 1,
-        totalPages: detail.totalPages || undefined,
-        compiler: detail.compiler ?? '',
-        compileDate: detail.compileDate ?? '',
-        reviewer: detail.reviewer ?? '',
-        archiveDate: detail.archiveDate ?? '',
-        remark: detail.remark ?? '',
-        notes: detail.notes ?? '',
+        fondsNo: d.fondsNo ?? '',
+        year: d.year ?? String(CURRENT_YEAR),
+        categoryL1: d.categoryL1 ?? '',
+        categoryL2: d.categoryL2 ?? '',
+        categoryL3: d.categoryL3 ?? '',
+        deviceCode: d.deviceCode ?? '',
+        volumeTitle: d.volumeTitle ?? '',
+        compileUnit: d.compileUnit ?? '',
+        securityLevel: d.securityLevel ?? '',
+        retentionPeriod: d.retentionPeriod ?? '',
+        copies: d.copies ?? 1,
+        totalPages: d.totalPages || undefined,
+        compiler: d.compiler ?? '',
+        compileDate: d.compileDate ?? '',
+        reviewer: d.reviewer ?? '',
+        archiveDate: d.archiveDate ?? '',
+        remark: d.remark ?? '',
+        notes: d.notes ?? '',
       })
-      setArchiveNoPreview(detail.archiveNo ?? '')
-      return detail
+      return d
     },
     enabled: isEdit,
+    // queryFn 会回填表单，自动重新请求会冲掉未保存的修改
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
   })
 
-  /* ── 档号预览 ─────────────────────────────────────────────── */
-  const [archiveNoPreview, setArchiveNoPreview] = useState('')
-  const [previewLoading, setPreviewLoading] = useState(false)
-
-  const previewDeps = form.watch([
+  /* ── 档号预览 ─────────────────────────────────────────────
+   * 新建：按分类组合向后端请求推荐案卷号（防抖 300ms）。
+   * 编辑：案卷号保持不变，档号随分类变化，前端直接拼接展示。
+   */
+  const [fondsNo, year, categoryL1, categoryL2, categoryL3, deviceCode] = form.watch([
     'fondsNo',
     'year',
     'categoryL1',
@@ -263,42 +239,68 @@ export default function VolumeEditView() {
     'categoryL3',
     'deviceCode',
   ])
+  const canPreview = !!fondsNo && !!year && !!categoryL1
+  const previewKey = JSON.stringify([fondsNo, year, categoryL1, categoryL2, categoryL3, deviceCode])
 
-  const previewTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  const fetchPreviewNo = useCallback(async () => {
-    const [fondsNo, year, categoryL1, categoryL2, categoryL3, deviceCode] =
-      previewDeps
-    if (!fondsNo || !year || !categoryL1 || !deviceCode) {
-      setArchiveNoPreview('')
-      return
-    }
-    setPreviewLoading(true)
-    try {
-      const no = await VolumeApi.previewNo({
-        fondsNo,
-        categoryL1,
-        categoryL2: categoryL2 || undefined,
-        categoryL3: categoryL3 || undefined,
-        deviceCode,
-        year,
-      })
-      setArchiveNoPreview(no)
-    } catch {
-      // 错误由 http 拦截器统一提示
-    } finally {
-      setPreviewLoading(false)
-    }
-  }, [previewDeps])
+  const [remotePreview, setRemotePreview] = useState('')
+  const [previewLoading, setPreviewLoading] = useState(false)
 
   useEffect(() => {
-    if (readonly) return
-    if (previewTimerRef.current) clearTimeout(previewTimerRef.current)
-    previewTimerRef.current = setTimeout(fetchPreviewNo, 300)
-    return () => {
-      if (previewTimerRef.current) clearTimeout(previewTimerRef.current)
+    if (isEdit || readonly || !canPreview) {
+      setRemotePreview('')
+      return
     }
-  }, [fetchPreviewNo, readonly])
+    let cancelled = false
+    const timer = setTimeout(async () => {
+      setPreviewLoading(true)
+      try {
+        const vo = await VolumeApi.previewNo({
+          fondsNo,
+          year,
+          categoryL1,
+          categoryL2: categoryL2 || undefined,
+          categoryL3: categoryL3 || undefined,
+          deviceCode: deviceCode || undefined,
+        })
+        if (!cancelled) setRemotePreview(vo.archiveNo)
+      } catch {
+        // 错误由 http 拦截器统一提示
+      } finally {
+        if (!cancelled) setPreviewLoading(false)
+      }
+    }, 300)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+    // previewKey 汇总了全部分类字段
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [previewKey, isEdit, readonly, canPreview])
+
+  const archiveNoPreview = useMemo(() => {
+    if (!isEdit) return remotePreview
+    if (!detail) return ''
+    if (readonly || !canPreview) return detail.archiveNo
+    return joinArchiveNo([fondsNo, categoryL1, categoryL2, categoryL3, deviceCode], detail.volumeNo)
+  }, [isEdit, remotePreview, detail, readonly, canPreview, fondsNo, categoryL1, categoryL2, categoryL3, deviceCode])
+
+  /* ── 卷内文件（草稿保存后可直接录入）──────────────────────── */
+  const showFiles = isEdit && !!detail && !readonly
+  const { data: files = [], isLoading: filesLoading } = useQuery({
+    queryKey: ['file', 'list', detail?.archiveNo, detail?.year],
+    queryFn: () => FileApi.listByVolume(detail!.archiveNo, detail!.year),
+    enabled: showFiles,
+  })
+  const [fileEditOpen, setFileEditOpen] = useState(false)
+  const [editingFile, setEditingFile] = useState<ArchiveFileListVO | null>(null)
+  const [detailFile, setDetailFile] = useState<ArchiveFileListVO | null>(null)
+
+  // 从「保存草稿」跳转过来（#files）时滚动到卷内文件区
+  useEffect(() => {
+    if (showFiles && window.location.hash === '#files') {
+      document.getElementById('volume-files')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }, [showFiles])
 
   /* ── 提交操作 ─────────────────────────────────────────────── */
   const saveMutation = useMutation({
@@ -311,9 +313,14 @@ export default function VolumeEditView() {
       return vo.recordId
     },
     onSuccess: (returnedId) => {
-      toast.success(isEdit ? '草稿已保存' : '草稿已创建')
-      if (!isEdit) {
-        navigate(`/volume/edit/${returnedId}?year=${form.getValues('year')}`, { replace: true })
+      if (isEdit) {
+        toast.success('草稿已保存')
+        queryClient.invalidateQueries({ queryKey: ['volume', 'detail', recordId] })
+        queryClient.invalidateQueries({ queryKey: ['file', 'list'] })
+      } else {
+        // 进入编辑页后，下方出现「卷内文件」区，可直接录入
+        toast.success('草稿已创建，可以继续录入卷内文件')
+        navigate(`/volume/edit/${returnedId}?year=${form.getValues('year')}#files`, { replace: true })
       }
     },
   })
@@ -342,9 +349,10 @@ export default function VolumeEditView() {
       fondsNo: data.fondsNo,
       year: data.year,
       categoryL1: data.categoryL1,
-      categoryL2: data.categoryL2 || undefined,
-      categoryL3: data.categoryL3 || undefined,
-      deviceCode: data.deviceCode,
+      // 可选分类传空串而不是 undefined：后端更新时忽略 null，空串才能清掉旧值
+      categoryL2: data.categoryL2 || '',
+      categoryL3: data.categoryL3 || '',
+      deviceCode: data.deviceCode || '',
       volumeTitle: data.volumeTitle,
       compileUnit: data.compileUnit || undefined,
       securityLevel: data.securityLevel || undefined,
@@ -434,7 +442,7 @@ export default function VolumeEditView() {
                   <Select
                     value={field.value}
                     onValueChange={field.onChange}
-                    disabled={readonly}
+                    disabled={readonly || isEdit}
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="请选择全宗号" />
@@ -462,7 +470,7 @@ export default function VolumeEditView() {
                   <Select
                     value={field.value}
                     onValueChange={field.onChange}
-                    disabled={readonly}
+                    disabled={readonly || isEdit}
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="请选择年度" />
@@ -489,7 +497,7 @@ export default function VolumeEditView() {
                 render={({ field }) => (
                   <Select
                     value={field.value}
-                    onValueChange={field.onChange}
+                    onValueChange={changeCategoryL1}
                     disabled={readonly}
                   >
                     <SelectTrigger>
@@ -516,14 +524,15 @@ export default function VolumeEditView() {
                 control={form.control}
                 render={({ field }) => (
                   <Select
-                    value={field.value}
-                    onValueChange={field.onChange}
+                    value={toSelect(field.value)}
+                    onValueChange={changeCategoryL2}
                     disabled={readonly || !watchCategoryL1}
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="请先选择一级类目" />
+                      <SelectValue placeholder={watchCategoryL1 ? '不选' : '请先选择一级类目'} />
                     </SelectTrigger>
                     <SelectContent>
+                      <SelectItem value={NONE}>不选</SelectItem>
                       {categoryL2Options.map((item) => (
                         <SelectItem key={item.itemValue} value={item.itemValue}>
                           {item.itemLabel}
@@ -543,14 +552,15 @@ export default function VolumeEditView() {
                 control={form.control}
                 render={({ field }) => (
                   <Select
-                    value={field.value}
-                    onValueChange={field.onChange}
+                    value={toSelect(field.value)}
+                    onValueChange={(v) => field.onChange(fromSelect(v))}
                     disabled={readonly || !watchCategoryL2}
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="请先选择二级类目" />
+                      <SelectValue placeholder={watchCategoryL2 ? '不选' : '请先选择二级类目'} />
                     </SelectTrigger>
                     <SelectContent>
+                      <SelectItem value={NONE}>不选</SelectItem>
                       {categoryL3Options.map((item) => (
                         <SelectItem key={item.itemValue} value={item.itemValue}>
                           {item.itemLabel}
@@ -564,20 +574,21 @@ export default function VolumeEditView() {
 
             {/* 设备代号 */}
             <div>
-              <FieldLabel required>设备代号</FieldLabel>
+              <FieldLabel>设备代号</FieldLabel>
               <Controller
                 name="deviceCode"
                 control={form.control}
                 render={({ field }) => (
                   <Select
-                    value={field.value}
-                    onValueChange={field.onChange}
+                    value={toSelect(field.value)}
+                    onValueChange={(v) => field.onChange(fromSelect(v))}
                     disabled={readonly}
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="请选择设备代号" />
+                      <SelectValue placeholder="可选" />
                     </SelectTrigger>
                     <SelectContent>
+                      <SelectItem value={NONE}>不使用</SelectItem>
                       {equipCodeOptions.map((item) => (
                         <SelectItem key={item.itemValue} value={item.itemValue}>
                           {item.itemLabel}
@@ -586,9 +597,6 @@ export default function VolumeEditView() {
                     </SelectContent>
                   </Select>
                 )}
-              />
-              <ErrorText
-                message={form.formState.errors.deviceCode?.message}
               />
             </div>
           </div>
@@ -624,7 +632,7 @@ export default function VolumeEditView() {
                 <>
                   <FileText size={18} className="text-[var(--text-faint)]" />
                   <span className="text-sm text-[var(--text-faint)]">
-                    填写全宗号、年度、一级类目、设备代号后自动生成
+                    选择全宗号、年度、一级类目后自动生成
                   </span>
                 </>
               )}
@@ -846,6 +854,85 @@ export default function VolumeEditView() {
           </div>
         </FormSection>
       </form>
+
+      {showFiles && detail && (
+        <div id="volume-files" className="mx-auto mt-4 max-w-[1100px] scroll-mt-16">
+          <FormSection title="卷内文件" subtitle={`共 ${files.length} 件`}>
+            {filesLoading ? (
+              <div className="flex justify-center py-6">
+                <Loader2 className="animate-spin text-primary" size={22} />
+              </div>
+            ) : files.length === 0 ? (
+              <p className="py-4 text-center text-sm text-slate-body">
+                还没有卷内文件，点击下方「新建文件」开始录入
+              </p>
+            ) : (
+              <ul className="divide-y divide-[var(--color-border-light)]">
+                {files.map((f) => (
+                  <li key={f.recordId} className="flex items-center gap-3 py-2.5">
+                    <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
+                      {f.seqNo}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setDetailFile(f)}
+                      className="flex min-w-0 flex-1 items-center gap-1 text-left text-sm text-slate-title hover:text-primary"
+                    >
+                      <span className="truncate">{f.fileTitle}</span>
+                      {f.originalPath && <Paperclip size={12} className="shrink-0 text-primary" />}
+                    </button>
+                    <Button
+                      variant="link"
+                      size="sm"
+                      className="h-7 shrink-0 px-1.5"
+                      onClick={() => {
+                        setEditingFile(f)
+                        setFileEditOpen(true)
+                      }}
+                    >
+                      编辑
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button
+                onClick={() => {
+                  setEditingFile(null)
+                  setFileEditOpen(true)
+                }}
+              >
+                <Plus size={16} />
+                新建文件
+              </Button>
+              {files.length > 0 && (
+                <Button
+                  variant="outline"
+                  onClick={() => navigate(`/file/list/${detail.recordId}?year=${detail.year}`)}
+                >
+                  <ListOrdered size={16} />
+                  排序与管理
+                </Button>
+              )}
+            </div>
+          </FormSection>
+
+          <FileEditDrawer
+            open={fileEditOpen}
+            onOpenChange={setFileEditOpen}
+            volume={{ archiveNo: detail.archiveNo, volumeNo: detail.volumeNo, year: detail.year }}
+            file={editingFile}
+            nextSeqNo={files.length + 1}
+            onSaved={() => queryClient.invalidateQueries({ queryKey: ['file', 'list'] })}
+          />
+          <FileDetailDrawer
+            open={!!detailFile}
+            onOpenChange={(v) => !v && setDetailFile(null)}
+            target={detailFile}
+          />
+        </div>
+      )}
 
       {/* ── 底部操作栏 ───────────────────────────────────────── */}
       <BottomActionBar

@@ -3,6 +3,7 @@ package com.laikuang.archive.volume.service.impl;
 import cn.dev33.satoken.stp.StpUtil;
 import com.alibaba.excel.EasyExcel;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.laikuang.archive.approve.service.ArchiveApproveService;
@@ -109,10 +110,20 @@ public class ArchiveVolumeServiceImpl implements ArchiveVolumeService {
 
         converter.updateEntity(volume, dto);
         // 重新拼接档号（因分类或设备代号可能变化）
+        String oldArchiveNo = volume.getArchiveNo();
         String newArchiveNo = buildArchiveNo(volume);
-        if (!newArchiveNo.equals(volume.getArchiveNo())) {
+        if (!newArchiveNo.equals(oldArchiveNo)) {
             assertArchiveNoUnique(year, newArchiveNo);
             volume.setArchiveNo(newArchiveNo);
+            // 卷内文件以 (archive_no, year) 关联案卷，档号变化时同步，否则文件会与案卷脱钩
+            fileMapper.update(null, new LambdaUpdateWrapper<ArchiveFile>()
+                    .set(ArchiveFile::getArchiveNo, newArchiveNo)
+                    .set(ArchiveFile::getCategoryL1, volume.getCategoryL1())
+                    .set(ArchiveFile::getCategoryL2, volume.getCategoryL2())
+                    .set(ArchiveFile::getCategoryL3, volume.getCategoryL3())
+                    .set(ArchiveFile::getDeviceCode, volume.getDeviceCode())
+                    .eq(ArchiveFile::getArchiveNo, oldArchiveNo)
+                    .eq(ArchiveFile::getYear, year));
         }
 
         volumeMapper.update(volume, new LambdaQueryWrapper<ArchiveVolume>()

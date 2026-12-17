@@ -19,6 +19,7 @@ const ComponentDemo = lazy(() => import(/* webpackChunkName: "demo" */ '@/views/
 const VolumeListView = lazy(() => import(/* webpackChunkName: "volume-list" */ '@/views/volume/VolumeListView'))
 const VolumeEditView = lazy(() => import(/* webpackChunkName: "volume-edit" */ '@/views/volume/VolumeEditView'))
 const VolumeDetailView = lazy(() => import(/* webpackChunkName: "volume-detail" */ '@/views/volume/VolumeDetailView'))
+const VolumeDraftListView = lazy(() => import(/* webpackChunkName: "volume-drafts" */ '@/views/volume/VolumeDraftListView'))
 const VolumeImportView = lazy(() => import(/* webpackChunkName: "volume-import" */ '@/views/volume/VolumeImportView'))
 
 /* ── File ── */
@@ -60,6 +61,7 @@ export const router = createBrowserRouter([
       { path: 'dashboard', element: <DashboardView /> },
       { path: 'demo', element: <ComponentDemo /> },
       { path: 'volume/list', element: <VolumeListView /> },
+      { path: 'volume/drafts', element: <VolumeDraftListView /> },
       { path: 'volume/edit', element: <VolumeEditView /> },
       { path: 'volume/edit/:id', element: <VolumeEditView /> },
       { path: 'volume/detail/:id', element: <VolumeDetailView /> },

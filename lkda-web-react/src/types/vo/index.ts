@@ -17,6 +17,8 @@ export interface DictItemVO {
   itemLabel: string
   sortOrder: number
   status: number // 0-停用, 1-启用
+  /** 树形字典的上级值（如二级类目所属的一级类目值），顶层为空 */
+  parentValue?: string
 }
 
 // 部门 VO
@@ -120,6 +122,27 @@ export interface ArchiveFileListVO {
   status: number
   createdAt: string
   updatedAt: string
+}
+
+// 卷内文件详情 VO（对应后端 ArchiveFileVO，只声明前端用到的字段）
+export interface ArchiveFileDetailVO extends ArchiveFileListVO {
+  compileDate?: string
+  retentionPeriod?: string
+  drawingSize?: string
+  a4Equivalent?: string
+  cabinetNo?: string
+  drawerNo?: string
+  pageStart?: string
+  locationNo?: string
+  projectName?: string
+  changeRecord?: string
+  compilerId?: number
+}
+
+// 档号预览 VO
+export interface ArchiveNoPreviewVO {
+  suggestedVolumeNo: string
+  archiveNo: string
 }
 
 // 审批日志 VO

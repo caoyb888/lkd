@@ -8,6 +8,8 @@ interface DictState {
   loaded: boolean
   loadAll: () => Promise<void>
   getItems: (code: string) => DictItemVO[]
+  /** 树形字典：取某上级值下的子项；未选上级时返回空，未设置上级的旧数据视为通用项 */
+  getChildren: (code: string, parentValue?: string) => DictItemVO[]
   getLabel: (code: string, value: string) => string
   getLabels: (code: string, values: string[]) => string
   reset: () => void
@@ -31,6 +33,13 @@ export const useDictStore = create<DictState>()(
 
       getItems: (code) =>
         get().dictMap[code]?.filter((i) => i.status === 1).sort((a, b) => a.sortOrder - b.sortOrder) ?? [],
+
+      getChildren: (code, parentValue) => {
+        if (!parentValue) return []
+        return get()
+          .getItems(code)
+          .filter((i) => !i.parentValue || i.parentValue === parentValue)
+      },
 
       getLabel: (code, value) =>
         get().dictMap[code]?.find((i) => i.itemValue === value)?.itemLabel ?? value,

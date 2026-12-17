@@ -24,6 +24,7 @@ export const rawMenuTree: MenuItem[] = [
     roles: [],
     children: [
       { path: '/volume/list', title: '案卷目录', icon: 'FileText', roles: [] },
+      { path: '/volume/drafts', title: '待归档', icon: 'FilePen', roles: [] },
       { path: '/volume/import', title: 'Excel 导入', icon: 'Upload', roles: ['archive_admin'] },
     ],
   },
