@@ -6,6 +6,25 @@
 
 > **前端目录约定**：当前系统使用的前端界面位于 `lkda-web-react/`（React 技术栈）。`lkda-web/`（Vue 技术栈）已弃用。今后所有页面修改均在 `lkda-web-react/` 目录下进行。
 
+## 开发、测试与运行环境（强制执行）
+
+本机配置较低，**只用于编辑代码和 Git 操作**。编译、测试、运行全部在测试机上进行。
+
+| 项 | 值 |
+|---|---|
+| 测试机 | `100.74.246.83` |
+| 登录 | `ssh t4`（本机 `~/.ssh/config` 别名，已配置密钥免密），等价于 `ssh root@100.74.246.83` |
+| 系统 | openEuler 24.03 LTS-SP1，80 核 / 125G 内存 / 根分区剩余约 31G |
+| 已装工具 | Git 2.43、OpenJDK 21、Maven 3.9.9、Node 22 / npm 10、Docker 29 + Compose v2.40；**没有 MySQL**（用 Docker 起 `mysql:8.0`） |
+| 凭据 | 写在本地 `t4machine.txt` 里（已加入 `.git/info/exclude`）。**严禁**把密码写进仓库、提交信息、文档或命令行历史 |
+
+**规则：**
+
+- 本机**不安装、不运行** JDK、Maven、Node、MySQL、Docker，不在本机执行 `mvn`、`npm`、`docker` 等构建或运行命令。
+- 代码同步：本机提交并推送到 GitHub，测试机 `git pull` 拉取同一分支。只做临时验证时也可以 `rsync` 推送到测试机，但最终以 Git 为准。
+- `mvn test`、`npm run lint`、`npm run build`、`docker compose up`、冒烟测试都在测试机上执行，结果以测试机输出为准。
+- 一律用密钥登录（`ssh t4`），不用密码。
+
 ## 技术栈
 
 | 层级 | 选型 | 说明 |
