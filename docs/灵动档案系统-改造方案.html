@@ -285,7 +285,7 @@ archive:
     <div class="box">MySQL 8.0<small>3306</small></div>
   </div>
   <ul>
-    <li><span class="tag t-fix">安全修复</span> 删除 Nginx 的 <code>/files/</code> 目录直出。现在上传件能绕过登录和权限直接访问；改为只走 <code>/api/file/{id}/original</code>，由后端鉴权。</li>
+    <li><span class="tag t-chg">清理</span> 删除 Nginx 中未使用的 <code>/files/</code> 上传目录配置（原为 <code>internal</code>，外部不可直接访问），上传件统一只走 <code>/api/file/{id}/original</code>，由后端鉴权。<em>（阶段 B 已完成；初版方案误写为"可绕过鉴权"，已更正）</em></li>
     <li><span class="tag t-fix">修复</span> 上传上限对齐：Nginx <code>client_max_body_size 100m</code> 与 Spring <code>max-file-size 50MB</code> 不一致，统一用 <code>UPLOAD_MAX_SIZE</code> 配置（默认 100MB）。</li>
     <li>JDK 环境装 <code>fonts-wqy-zenhei</code> 等中文字体，否则 PDF 中文乱码。</li>
   </ul>
@@ -344,7 +344,7 @@ docker compose up -d --build
     <li><code>docker compose up -d --build</code> 在干净机器上一次启动成功</li>
     <li>冒烟流程（手机和桌面各一遍）：登录 → 新建案卷 → 存草稿 → 录入卷内文件 + 拍照上传 → 提交审核 → 审核 → 确认归档 → 借阅申请/审批 → 打印 PDF → 销毁申请/审批</li>
     <li>改 <code>ORG_NAME</code> 后重启，登录页、顶栏、PDF 封皮同步变化</li>
-    <li>未登录直接访问上传件地址返回 401</li>
+    <li>未登录访问原文下载接口返回 401</li>
   </ul>
 </section>
 

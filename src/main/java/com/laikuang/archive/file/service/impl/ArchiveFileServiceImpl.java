@@ -58,8 +58,8 @@ public class ArchiveFileServiceImpl implements ArchiveFileService {
     private final DictService         dictService;
     private final ArchiveFileConverter converter;
 
-    /** 电子原文存储目录（lkda.upload-dir，默认 ./uploads） */
-    @Value("${lkda.upload-dir:./uploads}")
+    /** 电子原文存储目录（archive.upload-dir / 环境变量 UPLOAD_DIR，默认 ./uploads） */
+    @Value("${archive.upload-dir:./uploads}")
     private String uploadDir;
 
     // ==================== 核心 CRUD ====================

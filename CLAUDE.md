@@ -232,14 +232,9 @@ log.info("[AUDIT-DESTROY] 操作用户ID: {}, 操作人: {}, 业务类型: 销�
 
 `archive_volume` 和 `archive_file` 按 `year` 字段使用 `PARTITION BY RANGE COLUMNS(year)` 物理分区（`p_before_2020`、`p_2020`…`p_2027`、`p_future`）。
 
-**年度扩容（每年新增分区）：**
+**年度扩容（每年新增分区）：** 执行 `sql/maint/add_year_partition.sql`（修改 `@target_year`，可重复执行）。
 
-```sql
-ALTER TABLE `archive_volume` REORGANIZE PARTITION p_future INTO (
-  PARTITION p_2028 VALUES LESS THAN ('2029'),
-  PARTITION p_future VALUES LESS THAN (MAXVALUE)
-);
-```
+**数据库脚本约定：** 只支持 MySQL 8.0（开发与生产一致）。全新安装用 `sql/init.sql`；任何表结构或字典结构变更，必须同时更新 `init.sql` 并在 `sql/upgrade/` 新增可重复执行的升级脚本（`V<版本>__<说明>.sql`）。禁止手写 `LIMIT`，分页用 MyBatis-Plus 分页插件。
 
 ### 关键索引
 
@@ -315,9 +310,10 @@ Spring Boot Jar（内置 Tomcat）
 MySQL 8.0
 ```
 
-- 前端：`npm run build` 后静态资源放入 Nginx。
-- 后端：`nohup java -jar xxx.jar &`。
-- 数据库备份：`mysqldump` Shell 脚本，每天凌晨执行，保留最近 30 天，存至独立磁盘或异地。
+- 方式一：systemd + Nginx，物料与步骤见 `deploy/README.md`（服务 `lingdong-archive`，目录 `/opt/lingdong`、`/var/www/lingdong`、`/data/lingdong/uploads`）。
+- 方式二：Docker Compose 一键部署（`docker-compose.yml`）。
+- 数据库备份：`deploy/backup.sh`（mysqldump 一致性快照 + 上传件），每天凌晨执行，保留最近 30 天，同步至异地。
+- 电子原文只经后端鉴权接口下载，Nginx 不直出上传目录。
 
 ## 查询性能约定
 

@@ -5,8 +5,9 @@ spring:
     active: dev
   servlet:
     multipart:
-      max-file-size: 50MB
-      max-request-size: 50MB
+      # 与 Nginx client_max_body_size 保持一致（UPLOAD_MAX_SIZE，默认 100MB）
+      max-file-size: ${UPLOAD_MAX_SIZE:100MB}
+      max-request-size: ${UPLOAD_MAX_SIZE:100MB}
 
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
@@ -78,8 +79,5 @@ archive:
   print:
     # PDF 中文字体文件；留空则自动探测 wqy-zenhei 常见安装路径
     font-path: ${PDF_FONT_PATH:}
-
-# 业务配置
-lkda:
-  # 电子原文存储目录
+  # 电子原文存储目录（生产放在 Web 根目录之外，仅经后端鉴权下载）
   upload-dir: ${UPLOAD_DIR:./uploads}

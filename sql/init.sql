@@ -363,14 +363,6 @@ INSERT INTO `sys_dict_item` (`dict_code`, `item_value`, `item_label`, `sort_orde
 INSERT INTO `sys_dict` (`dict_code`, `dict_name`) VALUES ('equipment_code', '设备代号');
 
 -- ===========================================================
--- 分区扩容示例（每年新增时执行，将 p_future 切分出新年度分区）
--- 示例：扩容至 2028 年
--- ALTER TABLE `archive_volume` REORGANIZE PARTITION p_future INTO (
---   PARTITION p_2028 VALUES LESS THAN ('2029'),
---   PARTITION p_future VALUES LESS THAN (MAXVALUE)
--- );
--- ALTER TABLE `archive_file` REORGANIZE PARTITION p_future INTO (
---   PARTITION p_2028 VALUES LESS THAN ('2029'),
---   PARTITION p_future VALUES LESS THAN (MAXVALUE)
--- );
+-- 分区扩容：每年为新年度切出独立分区，见 sql/maint/add_year_partition.sql
+-- 旧版本升级：见 sql/upgrade/
 -- ===========================================================

@@ -54,7 +54,7 @@ public class GlobalSearchServiceImpl implements GlobalSearchService {
                            .like(ArchiveVolume::getArchiveNo, keyword))
                 .orderByDesc(ArchiveVolume::getCreatedAt);
 
-        // 用分页插件截取前 50 条（方言无关，兼容 MySQL/SQL Server）
+        // 用分页插件截取前 50 条（方言无关，避免手写 LIMIT）
         List<ArchiveVolume> volumeList = volumeMapper.selectPage(new Page<>(1, 50), volumeWrapper).getRecords();
 
         // 2. 检索文件：匹配文件标题或主题词（status = 3 且未销毁）

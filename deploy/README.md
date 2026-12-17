@@ -1,135 +1,175 @@
-# 灵动档案系统 · 生产部署物料（SQL Server 版）
+# 灵动档案系统 · 部署手册（systemd + Nginx + MySQL）
 
-目标机：**12 核 / 32G / Ubuntu 24.04**，数据库 **Microsoft SQL Server**，**有域名、需签发证书**。
+> 另一种部署方式：Docker Compose 一键部署（阶段 F 提供，见仓库根目录 `docker-compose.yml`）。
 
-架构（单节点，无需 Docker/K8s）：
+架构（单节点）：
 
 ```
-浏览器 ──443/TLS──> Nginx ──/         前端静态 dist 直出
-                      └──/api/──> 127.0.0.1:8080  Spring Boot jar (systemd, prod profile)
-                                        └──> SQL Server (1433)
-上传件 /data/lkda-uploads ──Nginx 只读 /files/──> 浏览器
+浏览器 / 手机 ──443/TLS──> Nginx ──/        React 静态 dist
+                             └──/api/──> 127.0.0.1:8080  Spring Boot jar（systemd，prod profile）
+                                               ├──> MySQL 8.0（3306，同机或独立）
+                                               └──> /data/lingdong/uploads（电子原文，仅经后端鉴权下载）
 ```
+
+支持系统：Ubuntu 22.04/24.04、Debian 12、openEuler 22.03/24.03、RHEL/Rocky 9。
 
 ## 物料清单
 
 | 文件 | 作用 |
 |---|---|
-| `provision.sh` | 一次性装环境：JDK17、Nginx、Certbot、sqlcmd，建用户/目录/防火墙 |
-| `sql/init.sqlserver.sql` | **SQL Server 建库脚本**（表/分区/触发器/字典数据，由 MySQL 版移植） |
-| `application-prod.yml` | SQL Server 的生产 profile（已同步进 `src/main/resources/`） |
-| `lkda.service` | 后端 systemd 单元（G1GC、堆 2~8G、崩溃自启、sandbox 加固） |
-| `lkda.env.example` | 机密环境变量模板（DB 账号密码等，部署成 `/opt/lkda/lkda.env` 0600） |
-| `nginx-lkda.conf` | Nginx 站点：TLS + `/api` 反代 + SPA 回退 + 100M 上传 + gzip + 安全头 |
-| `setup-tls.sh` | Let's Encrypt 证书签发（certbot），自动续期 |
-| `backup.sh` | SQL Server 每日 `BACKUP DATABASE` + 上传件打包 + 30 天轮转 |
-| `deploy.sh` | 构建（mvn + npm）/ 推送 / 生产机就位重启 |
+| `provision.sh` | 一次性装环境：JDK17、Nginx、MySQL 客户端（可选服务端）、中文字体、Certbot，建用户和目录，SELinux/防火墙 |
+| `../sql/init.sql` | **全新安装**建库脚本（表、分区、基础字典、管理员） |
+| `../sql/upgrade/` | **旧版本升级**脚本（可重复执行） |
+| `../sql/maint/add_year_partition.sql` | 年度分区扩容 |
+| `lingdong.env.example` | 运行环境变量模板（数据库账号、品牌、目录），部署为 `/opt/lingdong/lingdong.env`（0600） |
+| `lingdong-archive.service` | 后端 systemd 单元（G1GC、崩溃自启、sandbox 加固） |
+| `nginx-lingdong.conf` | Nginx 站点：TLS + `/api` 反代 + SPA 回退 + 100M 上传 + gzip + 安全头 |
+| `setup-tls.sh` | Let's Encrypt 证书签发（有域名时使用） |
+| `backup.sh` | `mysqldump` 一致性备份 + 上传件打包 + 30 天轮转 |
+| `deploy.sh` | 构建 / 推送 / 目标机就位重启（保留上一版用于回滚） |
+
+目录约定：
+
+| 路径 | 内容 |
+|---|---|
+| `/opt/lingdong/archive.jar` | 后端 jar |
+| `/opt/lingdong/lingdong.env` | 环境变量（机密，0600） |
+| `/opt/lingdong/logs/` | 后端日志 |
+| `/var/www/lingdong/` | 前端 dist |
+| `/data/lingdong/uploads/` | 电子原文 |
+| `/var/backups/lingdong/` | 备份 |
 
 ---
 
-## ⚠️ 数据库迁移说明（MySQL → SQL Server，务必先读）
-
-代码层耦合很小：MyBatis-Plus 会**按 JDBC 驱动自动识别 SQL Server 方言**（分页等），mapper XML 里没有 MySQL 专有函数，所以**主要工作是驱动 + DDL**。已经替你做好：
-
-- ✅ `pom.xml` 增加 `mssql-jdbc` 依赖（与 mysql 驱动并存，dev 仍用 MySQL）。
-- ✅ `application-prod.yml` 改为 SQL Server 数据源。
-- ✅ `sql/init.sqlserver.sql` 完整移植：`IDENTITY`、`NVARCHAR`(中文 Unicode)、`DATETIME2`、
-  分区函数/方案（`pf_year`/`ps_year`，等价于 MySQL `RANGE COLUMNS(year)`）、
-  以及用 **AFTER UPDATE 触发器**复刻 `ON UPDATE CURRENT_TIMESTAMP`。
-
-**仍需你验证 / 注意的点：**
-
-1. **务必跑一遍冒烟测试**：登录、案卷列表/检索/分页、编目录入、借阅审批、打印导出。
-   方言虽自动识别，但建议实测分页 SQL（`OFFSET ... FETCH`）与日期处理。
-2. **存量数据迁移**：`init.sqlserver.sql` 只建结构 + 基础字典，**不搬历史业务数据**。
-   若 MySQL 已有数据，需用 ETL（SSMA for MySQL / `bcp` / 自写脚本）迁移，注意字符集与
-   `year` 分区列、`record_id` IDENTITY 的衔接。
-3. **分区列类型**：`year` 为 `NVARCHAR(10)`，分区函数 `pf_year(NVARCHAR(10))` 必须类型一致。
-4. **每年扩容**：见脚本末尾 `SPLIT RANGE`（两张分区表都要做），对应原 MySQL 的 `REORGANIZE`。
-5. 默认管理员 `admin`：密码由应用 `DataInitializer` 启动时写入 Argon2id 哈希（默认 `Admin@123`），
-   **首次登录后立即改密**。
-
----
-
-## 内存规划（32G）
-
-- **SQL Server 与应用同机**：给 SQL Server 设上限，避免它吃光内存——
-  `EXEC sp_configure 'max server memory', 20480; RECONFIGURE;`（示例 20G），
-  后端 JVM 用默认 `-Xmx8g`（见 `lkda.service`），余量留给系统/Nginx。
-- **SQL Server 独立/云**：本机只跑 jar + Nginx，`-Xmx8g` 绰绰有余，可按需上调。
-
----
-
-## 部署步骤
-
-> 约定：后端 jar 放 `/opt/lkda/`，前端 dist 放 `/var/www/lkda/`，机密在 `/opt/lkda/lkda.env`。
-
-**0. 装 SQL Server**（若同机，独立/云数据库可跳过）
-按微软文档安装 *SQL Server 2022 for Ubuntu*，创建应用库账号 `lkda_app`（最小权限，仅授 `laikuang_archive` 库）。
+## 全新安装
 
 **1. 初始化环境**
+
 ```bash
-sudo bash deploy/provision.sh
+sudo bash deploy/provision.sh                 # 数据库在别处
+sudo bash deploy/provision.sh --with-mysql    # 同机安装 MySQL 8.0
 ```
 
-**2. 初始化数据库**（在能连到 SQL Server 的机器上）
-```bash
-sqlcmd -S <DB_HOST>,1433 -U sa -P '<sa密码>' -C -i deploy/sql/init.sqlserver.sql
+**2. 建库、建应用账号、导入初始化脚本**
+
+```sql
+-- 以 MySQL root 登录执行
+CREATE DATABASE lingdong_archive DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE USER 'lingdong_app'@'localhost' IDENTIFIED BY '强密码';   -- 跨机访问把 localhost 换成应用机 IP
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, DROP, REFERENCES,
+      CREATE TEMPORARY TABLES, LOCK TABLES, EXECUTE, CREATE ROUTINE, ALTER ROUTINE,
+      SHOW VIEW, TRIGGER ON lingdong_archive.* TO 'lingdong_app'@'localhost';
+GRANT PROCESS ON *.* TO 'lingdong_app'@'localhost';                  -- mysqldump 备份需要
+FLUSH PRIVILEGES;
 ```
 
-**3. 构建并就位产物**
 ```bash
-# 本地构建 + 推送到生产机（也可在生产机直接 build）
-bash deploy/deploy.sh push lkda@<生产机IP>
-# 前端 dist 已 rsync 到 /var/www/lkda，jar 到 /opt/lkda/archive-1.0.0.jar.new
+mysql -uroot -p lingdong_archive < sql/init.sql
 ```
 
-**4. 配置机密**
+> ⚠ `init.sql` 含 `DROP TABLE IF EXISTS`，**只能用于全新库**。已有数据的库请走下文「旧版本升级」。
+> `init.sql` 固定使用库名 `lingdong_archive`；如需别的库名，先改脚本开头的 `CREATE DATABASE` / `USE`。
+
+**3. 构建并推送产物**（在有 JDK17、Maven、Node 20+ 的构建机上）
+
 ```bash
-sudo cp /opt/lkda/deploy/lkda.env.example /opt/lkda/lkda.env
-sudo nano /opt/lkda/lkda.env          # 填 DB_HOST/账号/密码
-sudo chown lkda:lkda /opt/lkda/lkda.env && sudo chmod 600 /opt/lkda/lkda.env
+NPM_REGISTRY=https://registry.npmmirror.com bash deploy/deploy.sh push root@<目标机>
 ```
 
-**5. 注册后端服务**
+**4. 配置环境变量**
+
 ```bash
-sudo cp /opt/lkda/deploy/lkda.service /etc/systemd/system/lkda.service
-sudo systemctl daemon-reload
-sudo bash /opt/lkda/deploy/deploy.sh local    # 就位 jar + 启动/重启 lkda + reload nginx
-journalctl -u lkda -f                         # 看启动日志
+sudo cp /opt/lingdong/deploy/lingdong.env.example /opt/lingdong/lingdong.env
+sudo vi /opt/lingdong/lingdong.env      # 数据库密码、单位名称 ORG_NAME 等
+sudo chown lingdong:lingdong /opt/lingdong/lingdong.env && sudo chmod 600 /opt/lingdong/lingdong.env
 ```
 
-**6. 申请证书**（启用含 443 的站点配置之前）
+**5. 注册后端服务并发布**
+
 ```bash
-sudo bash /opt/lkda/deploy/setup-tls.sh your.domain.com you@example.com
+sudo cp /opt/lingdong/deploy/lingdong-archive.service /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable lingdong-archive
+sudo bash /opt/lingdong/deploy/deploy.sh local
+journalctl -u lingdong-archive -f
 ```
 
-**7. 启用 Nginx 站点**
+**6. 启用 Nginx 站点**
+
+有域名：先申请证书，再启用含 443 的配置。
+
 ```bash
-sudo sed -i 's/your.domain.com/真实域名/g' /opt/lkda/deploy/nginx-lkda.conf
-sudo cp /opt/lkda/deploy/nginx-lkda.conf /etc/nginx/sites-available/lkda
-sudo ln -sf /etc/nginx/sites-available/lkda /etc/nginx/sites-enabled/lkda
+sudo bash /opt/lingdong/deploy/setup-tls.sh your.domain.com you@example.com
+sudo sed -i 's/your.domain.com/真实域名/g' /opt/lingdong/deploy/nginx-lingdong.conf
+# Ubuntu/Debian
+sudo cp /opt/lingdong/deploy/nginx-lingdong.conf /etc/nginx/sites-available/lingdong
+sudo ln -sf /etc/nginx/sites-available/lingdong /etc/nginx/sites-enabled/lingdong
 sudo rm -f /etc/nginx/sites-enabled/default
+# openEuler/RHEL
+sudo cp /opt/lingdong/deploy/nginx-lingdong.conf /etc/nginx/conf.d/lingdong.conf
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
-**8. 配置每日备份**
+内网无域名：删除配置中的 80→443 跳转和整个 443 server 里的 `ssl_*` 行，把 `listen 443 ssl` 改为 `listen 80`。
+
+**7. 首次登录**：`admin` / `Admin@123`（应用启动时写入 Argon2id 哈希），**登录后立即修改密码**。
+
+**8. 每日备份**
+
 ```bash
 sudo crontab -e
-# 每天 02:00 备份
-0 2 * * *  /opt/lkda/deploy/backup.sh >> /var/log/lkda-backup.log 2>&1
+0 2 * * *  /opt/lingdong/deploy/backup.sh >> /var/log/lingdong-backup.log 2>&1
 ```
-并把 `/var/backups/lkda` 同步到**异地/对象存储**（`backup.sh` 末尾有 rsync/s3 示例），且**演练一次恢复**。
+
+把 `/var/backups/lingdong` 同步到**异地/对象存储**，并**演练一次恢复**（命令见 `backup.sh` 头部注释）。
+
+---
+
+## 旧版本升级（已有 MySQL 数据）
+
+```bash
+sudo bash /opt/lingdong/deploy/backup.sh                         # 1. 先备份
+mysql -h<host> -u<user> -p <库名> < sql/upgrade/V1.0.0__generic.sql  # 2. 升级结构（可重复执行）
+```
+
+旧版本库名为 `laikuang_archive` 的，可在 env 中保留 `DB_NAME=laikuang_archive`，无需改库名。
+
+升级脚本做了什么：
+
+1. `sys_dict_item` 增加 `parent_value` 列（类目三级联动）。
+2. 补齐 `category_l3`、`equipment_code` 字典主表。
+3. 案卷号三位改两位（`001` → `01`），同步卷内文件和借阅记录中的档号；如果发现新旧档号冲突，会中止并且不做任何修改。
+
+> 旧版本的**生产库是 SQL Server**：本版本不再支持 SQL Server，需要先把数据迁移到 MySQL 8.0，再执行升级脚本。迁移方案需结合现有数据单独评估，请联系开发确认。
+
+---
+
+## 年度分区扩容
+
+`archive_volume` / `archive_file` 按年度分区，预置到 2027 年。每年年底为下一年切出分区：
+
+```bash
+# 修改脚本中的 @target_year 后执行（可重复执行）
+mysql -h<host> -u<user> -p <库名> < sql/maint/add_year_partition.sql
+```
 
 ---
 
 ## 日常运维
 
 ```bash
-systemctl status lkda            # 后端状态
-journalctl -u lkda -f            # 后端日志
-systemctl restart lkda           # 重启后端
-sudo bash deploy/deploy.sh push lkda@host   # 发新版本（构建+推送）→ 生产机再 deploy.sh local
+systemctl status lingdong-archive         # 后端状态
+journalctl -u lingdong-archive -f         # 后端日志（亦见 /opt/lingdong/logs/archive.log）
+systemctl restart lingdong-archive        # 重启后端（改 env 后需要）
 ```
 
-**升级发布**：`deploy.sh push` → 生产机 `deploy.sh local`（替换 jar + `systemctl restart` + `nginx reload`，秒级）。单机不需要蓝绿；要零中断可在 Nginx 后挂两个 jar 实例轮换。
+**发版**：构建机 `deploy.sh push` → 目标机 `deploy.sh local`（替换 jar 和 dist、重启、reload Nginx）。
+**回滚**：`/opt/lingdong/archive.jar.prev`、`/var/www/lingdong.prev` 为上一版，换回后重启即可。
+
+## 常见问题
+
+| 现象 | 处理 |
+|---|---|
+| 打印 PDF 中文空白 | 安装 wqy-zenhei 字体（provision.sh 已装），或在 env 设置 `PDF_FONT_PATH` |
+| 上传大文件返回 413 | Nginx `client_max_body_size` 与 env `UPLOAD_MAX_SIZE` 保持一致 |
+| openEuler 上 Nginx 502 | SELinux 未放行反代：`setsebool -P httpd_can_network_connect 1` |
+| 换单位名称 | 改 env 中 `ORG_NAME` / `COVER_SHORT` 等后 `systemctl restart lingdong-archive`，前端无需重新构建 |

@@ -1,0 +1,48 @@
+# ───────────────────────────────────────────────────────────────
+# 灵动档案系统 · 后端 systemd 服务单元
+# 安装:  sudo cp deploy/lingdong-archive.service /etc/systemd/system/
+#        sudo systemctl daemon-reload
+#        sudo systemctl enable --now lingdong-archive
+# 查看:  systemctl status lingdong-archive  |  journalctl -u lingdong-archive -f
+#
+# 堆大小按机器调整：MySQL 同机时给数据库留足内存（innodb_buffer_pool_size）。
+# ───────────────────────────────────────────────────────────────
+[Unit]
+Description=Lingdong Archive System Backend (Spring Boot)
+Documentation=file:/opt/lingdong/deploy/README.md
+After=network-online.target mysqld.service mysql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=lingdong
+Group=lingdong
+WorkingDirectory=/opt/lingdong
+# 机密（数据库账号密码等）放在 0600 权限的 env 文件，绝不写进 jar / git
+EnvironmentFile=/opt/lingdong/lingdong.env
+ExecStart=/usr/bin/java \
+  -Xms1g -Xmx4g \
+  -XX:+UseG1GC -XX:MaxGCPauseMillis=200 \
+  -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/opt/lingdong/logs \
+  -Dfile.encoding=UTF-8 \
+  -Djava.security.egd=file:/dev/./urandom \
+  -jar /opt/lingdong/archive.jar \
+  --spring.profiles.active=prod
+
+SuccessExitStatus=143
+Restart=always
+RestartSec=5
+TimeoutStopSec=30
+
+# ── 安全加固（systemd sandbox）────────────────────────────────
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+# 允许写入的目录（日志、上传件）
+ReadWritePaths=/opt/lingdong/logs /data/lingdong/uploads
+
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target
