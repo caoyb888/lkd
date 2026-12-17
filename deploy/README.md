@@ -139,7 +139,7 @@ mysql -h<host> -u<user> -p <库名> < sql/upgrade/V1.0.0__generic.sql  # 2. 升�
 2. 补齐 `category_l3`、`equipment_code` 字典主表。
 3. 案卷号三位改两位（`001` → `01`），同步卷内文件和借阅记录中的档号；如果发现新旧档号冲突，会中止并且不做任何修改。
 
-> 旧版本的**生产库是 SQL Server**：本版本不再支持 SQL Server，需要先把数据迁移到 MySQL 8.0，再执行升级脚本。迁移方案需结合现有数据单独评估，请联系开发确认。
+> 本版本只支持 MySQL 8.0，不再支持 SQL Server。
 
 ---
 
