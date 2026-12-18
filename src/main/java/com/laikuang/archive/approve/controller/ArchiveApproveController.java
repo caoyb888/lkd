@@ -60,10 +60,11 @@ public class ArchiveApproveController {
     public Result<IPage<ArchiveApproveLogVO>> historyPage(
             @Validated PageQuery pageQuery,
             @RequestParam(required = false) Integer businessType,
+            @RequestParam(required = false) String action,
             @RequestParam(required = false) String approverName,
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) String dateFrom,
             @RequestParam(required = false) String dateTo) {
-        return Result.success(approveService.historyPage(pageQuery, businessType, approverName, keyword, dateFrom, dateTo));
+        return Result.success(approveService.historyPage(pageQuery, businessType, action, approverName, keyword, dateFrom, dateTo));
     }
 }

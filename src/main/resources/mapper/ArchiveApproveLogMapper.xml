@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.laikuang.archive.approve.mapper.ArchiveApproveLogMapper">
+
+    <!--
+      审批历史分页：在 SQL 里关联审批人和目标档号，筛选在分页之前完成，total 才准确。
+      - 案卷类审批（归档审核 / 归档确认 / 销毁审批）的 target_id 是 archive_volume.record_id；
+        借阅审批的 target_id 是 archive_borrow.borrow_id，档号取借阅单上的 archive_no。
+      - 不过滤 destroy_flag：已销毁案卷的审批记录同样要能按档号查到。
+      - 只用 #{} 预编译；like 参数由 Service 转义 % _ \ 后传入。
+    -->
+    <select id="selectHistoryPage" resultType="com.laikuang.archive.approve.domain.vo.ArchiveApproveLogVO">
+        SELECT l.log_id,
+               l.business_type,
+               l.target_id,
+               l.approver_id,
+               l.action,
+               l.opinion,
+               l.created_at,
+               u.nickname                       AS approver_name,
+               COALESCE(v.archive_no, b.archive_no) AS target_archive_no
+        FROM archive_approve_log l
+        LEFT JOIN sys_user u
+               ON u.user_id = l.approver_id
+        LEFT JOIN archive_volume v
+               ON l.business_type IN (1, 2, 3) AND v.record_id = l.target_id
+        LEFT JOIN archive_borrow b
+               ON l.business_type = 4 AND b.borrow_id = l.target_id
+        <where>
+            <if test="q.businessType != null">
+                AND l.business_type = #{q.businessType}
+            </if>
+            <if test="q.action != null and q.action != ''">
+                AND l.action = #{q.action}
+            </if>
+            <if test="q.dateFrom != null">
+                AND l.created_at &gt;= #{q.dateFrom}
+            </if>
+            <if test="q.dateTo != null">
+                AND l.created_at &lt;= #{q.dateTo}
+            </if>
+            <if test="q.approverLike != null">
+                AND (u.nickname LIKE #{q.approverLike} OR u.username LIKE #{q.approverLike})
+            </if>
+            <if test="q.keywordLike != null">
+                AND (COALESCE(v.archive_no, b.archive_no) LIKE #{q.keywordLike}
+                     OR u.nickname LIKE #{q.keywordLike}
+                     OR u.username LIKE #{q.keywordLike})
+            </if>
+        </where>
+        ORDER BY l.created_at DESC, l.log_id DESC
+    </select>
+
+</mapper>
