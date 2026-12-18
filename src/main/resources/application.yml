@@ -1,12 +1,17 @@
 spring:
   application:
-    name: laikuang-archive
+    name: lingdong-archive
   profiles:
     active: dev
+  servlet:
+    multipart:
+      # 与 Nginx client_max_body_size 保持一致（UPLOAD_MAX_SIZE，默认 100MB）
+      max-file-size: ${UPLOAD_MAX_SIZE:100MB}
+      max-request-size: ${UPLOAD_MAX_SIZE:100MB}
 
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:laikuang_archive}?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:lingdong_archive}?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
     username: ${DB_USERNAME:root}
     password: ${DB_PASSWORD:}
     hikari:
@@ -63,3 +68,16 @@ logging:
   level:
     root: INFO
     com.laikuang.archive: DEBUG
+
+# 品牌信息（单位换名改环境变量即可，无需重新构建前端）
+archive:
+  brand:
+    app-name: ${APP_NAME:灵动档案系统}
+    org-name: ${ORG_NAME:灵动档案系统}
+    cover-short: ${COVER_SHORT:灵动}
+    archive-room: ${ARCHIVE_ROOM:档案室}
+  print:
+    # PDF 中文字体文件；留空则自动探测 wqy-zenhei 常见安装路径
+    font-path: ${PDF_FONT_PATH:}
+  # 电子原文存储目录（生产放在 Web 根目录之外，仅经后端鉴权下载）
+  upload-dir: ${UPLOAD_DIR:./uploads}

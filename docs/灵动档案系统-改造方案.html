@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>灵动档案系统 · 通用化与移动端改造方案</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%230EA5A4'/%3E%3Cstop offset='1' stop-color='%233B4FD8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='url(%23g)'/%3E%3Crect x='12' y='28' width='40' height='8' rx='2.5' fill='%23fff'/%3E%3Cpath d='M15 36h34v12a5 5 0 0 1-5 5H20a5 5 0 0 1-5-5z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --ink:#1b2233; --muted:#5b6478; --line:#e3e7ef; --bg:#f6f8fb; --card:#fff;
+    --teal:#0EA5A4; --indigo:#3B4FD8; --amber:#F59E0B; --red:#d64545; --green:#1f9d63;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;color:var(--ink);background:var(--bg);line-height:1.7;font-size:15px}
+  .wrap{max-width:980px;margin:0 auto;padding:32px 20px 80px}
+  header.hero{display:flex;gap:24px;align-items:center;padding:28px;border-radius:18px;background:linear-gradient(135deg,#0EA5A4 0%,#3B4FD8 100%);color:#fff;box-shadow:0 10px 30px rgba(59,79,216,.18)}
+  header.hero svg{flex:none;width:88px;height:88px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.18))}
+  header.hero h1{margin:0;font-size:28px;letter-spacing:1px}
+  header.hero p{margin:4px 0 0;opacity:.92}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .meta span{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);padding:2px 10px;border-radius:999px;font-size:12.5px}
+  nav.toc{margin:24px 0;padding:16px 20px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+  nav.toc ol{margin:6px 0 0;padding-left:20px;columns:2;column-gap:32px}
+  nav.toc a{color:var(--indigo);text-decoration:none}
+  section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 26px;margin:18px 0}
+  h2{margin:0 0 12px;font-size:20px;display:flex;align-items:center;gap:10px}
+  h2 .no{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--teal),var(--indigo));color:#fff;font-size:14px}
+  h3{font-size:16px;margin:18px 0 6px;color:#26304a}
+  table{width:100%;border-collapse:collapse;margin:8px 0 4px;font-size:14px}
+  th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  th{background:#f2f5fa;font-weight:600;color:#3a4460;white-space:nowrap}
+  code{font-family:"JetBrains Mono",Consolas,Menlo,monospace;font-size:12.8px;background:#f1f3f8;padding:1px 5px;border-radius:5px;color:#2c3a7a}
+  pre{background:#0f172a;color:#dbe4ff;padding:14px 16px;border-radius:10px;overflow:auto;font-size:12.8px;line-height:1.55}
+  pre code{background:none;color:inherit;padding:0}
+  .tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;font-weight:600}
+  .t-new{background:#e6f7f1;color:var(--green)}
+  .t-fix{background:#fdecec;color:var(--red)}
+  .t-chg{background:#eef0ff;color:var(--indigo)}
+  .t-del{background:#f3f4f6;color:#6b7280}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+  .card{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fbfcfe}
+  .card b{display:block;margin-bottom:4px}
+  .decision td:first-child{width:36%;color:var(--muted)}
+  .decision td:last-child{font-weight:600}
+  .icon-row{display:flex;gap:22px;align-items:flex-end;flex-wrap:wrap;margin:10px 0}
+  .icon-row figure{margin:0;text-align:center;font-size:12px;color:var(--muted)}
+  .icon-row .dark{background:#111827;padding:10px;border-radius:12px}
+  .note{border-left:4px solid var(--amber);background:#fff8eb;padding:10px 14px;border-radius:0 10px 10px 0;margin:12px 0;font-size:14px}
+  .risk{border-left-color:var(--red);background:#fdf1f1}
+  .arch{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin:12px 0}
+  .arch .box{border:1.5px solid var(--indigo);border-radius:10px;padding:8px 14px;background:#f5f6ff;font-size:13.5px;text-align:center;min-width:120px}
+  .arch .box small{display:block;color:var(--muted)}
+  .arch .arrow{color:var(--muted);font-size:18px}
+  .gantt td.bar{padding:6px 4px}
+  .gantt .b{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--teal),var(--indigo))}
+  ul.check{list-style:none;padding-left:0}
+  ul.check li::before{content:"☐ ";color:var(--indigo)}
+  footer{color:var(--muted);text-align:center;font-size:13px;margin-top:30px}
+  @media (max-width:640px){
+    header.hero{flex-direction:column;text-align:center}
+    nav.toc ol{columns:1}
+    section{padding:18px 16px}
+    th,td{padding:6px}
+  }
+  @media print{body{background:#fff}section,nav.toc{break-inside:avoid;border-color:#ccc}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-label="灵动档案系统图标">
+    <defs><linearGradient id="hero-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0EA5A4"/><stop offset="1" stop-color="#3B4FD8"/></linearGradient></defs>
+    <rect width="64" height="64" rx="15" fill="url(#hero-bg)" stroke="rgba(255,255,255,.35)"/>
+    <path d="M10 26 C 18 14, 30 9, 48 9" fill="none" stroke="#FCD34D" stroke-width="2.6" stroke-linecap="round" opacity=".9"/>
+    <g transform="rotate(-14 32 22)"><rect x="23" y="10" width="18" height="22" rx="2.5" fill="#FFF7D6"/><rect x="26.5" y="15" width="11" height="2.2" rx="1.1" fill="#F59E0B"/><rect x="26.5" y="20" width="8" height="2.2" rx="1.1" fill="#F59E0B" opacity=".7"/></g>
+    <rect x="12" y="28" width="40" height="8" rx="2.5" fill="#fff"/>
+    <path d="M15 36h34v12a5 5 0 0 1-5 5H20a5 5 0 0 1-5-5z" fill="#fff" fill-opacity=".92"/>
+    <rect x="26.5" y="41" width="11" height="3.6" rx="1.8" fill="#3B4FD8"/>
+  </svg>
+  <div>
+    <h1>灵动档案系统 · 改造方案</h1>
+    <p>以 React 手机端为主线，去除"莱矿"定制，做成通用档案系统，交付可以直接部署的 v1.0.0</p>
+    <div class="meta">
+      <span>基线 feature/new-ui @ 69f3dbd</span>
+      <span>工作分支 feature/generic-mobile</span>
+      <span>目标版本 v1.0.0</span>
+      <span>2026-12-17</span>
+    </div>
+  </div>
+</header>
+
+<nav class="toc">
+  <b>目录</b>
+  <ol>
+    <li><a href="#s1">已确认的决策</a></li>
+    <li><a href="#s2">现状与差距</a></li>
+    <li><a href="#s3">品牌与图标</a></li>
+    <li><a href="#sA">阶段 A：通用化</a></li>
+    <li><a href="#sB">阶段 B：统一 MySQL</a></li>
+    <li><a href="#sC">阶段 C：React 补齐功能</a></li>
+    <li><a href="#sD">阶段 D：手机端优化</a></li>
+    <li><a href="#sE">阶段 E：删除 Vue 前端</a></li>
+    <li><a href="#sF">阶段 F：部署（systemd + Docker）</a></li>
+    <li><a href="#s4">排期与验收</a></li>
+    <li><a href="#s5">风险与前置条件</a></li>
+  </ol>
+</nav>
+
+<section id="s1">
+  <h2><span class="no">1</span>已确认的决策</h2>
+  <table class="decision">
+    <tr><td>Java 包名 <code>com.laikuang.archive</code></td><td>不改</td></tr>
+    <tr><td>数据库（开发和生产）</td><td>统一用 MySQL 8.0，移除 SQL Server 相关内容</td></tr>
+    <tr><td>系统名称 / 默认单位名称</td><td>灵动档案系统（单位名称可用环境变量覆盖）+ 新图标</td></tr>
+    <tr><td>旧 Vue 前端 <code>lkda-web/</code></td><td>本次直接删除</td></tr>
+    <tr><td>部署方式</td><td>保留 systemd + Nginx，新增 Docker Compose 一键部署</td></tr>
+  </table>
+</section>
+
+<section id="s2">
+  <h2><span class="no">2</span>现状与差距</h2>
+  <p>React 端（<code>lkda-web-react/</code>）已有移动端基础：底部导航、侧滑菜单、底部操作栏、虚拟卡片列表、列表/卡片视图切换。但最近一次提交 <code>69f3dbd</code> 的前端功能<b>只写进了 Vue 端</b>，React 端缺下表这些。</p>
+  <table>
+    <tr><th>#</th><th>功能 / 缺陷</th><th>后端</th><th>React 现状</th></tr>
+    <tr><td>G1</td><td>待归档列表 <code>/volume/drafts</code>（继续编辑、卷内文件、提交审核、删除）</td><td>已有</td><td><span class="tag t-new">缺失</span> 无路由和页面</td></tr>
+    <tr><td>G2</td><td>类目树形字典（<code>parent_value</code>）一/二/三级联动过滤</td><td>已有</td><td><span class="tag t-fix">缺陷</span> 三级下拉互不关联</td></tr>
+    <tr><td>G3</td><td>设备代号改为可选</td><td>已有</td><td><span class="tag t-fix">缺陷</span> 前端仍是必填，挡住提交（<code>VolumeEditView.tsx:59</code>）</td></tr>
+    <tr><td>G4</td><td>卷内文件原文上传/下载 <code>/file/{id}/original</code></td><td>已有</td><td><span class="tag t-new">缺失</span> 只有一个路径文本框</td></tr>
+    <tr><td>G5</td><td>文件只读详情抽屉</td><td>—</td><td><span class="tag t-new">缺失</span></td></tr>
+    <tr><td>G6</td><td>文件新增/编辑共用抽屉</td><td>—</td><td><span class="tag t-chg">重构</span> 表单写在 1000+ 行的 FileListView 里</td></tr>
+    <tr><td>G7</td><td>保存草稿后直接录入卷内文件</td><td>—</td><td><span class="tag t-new">缺失</span></td></tr>
+    <tr><td>G8</td><td>档号案卷号两位化（<code>%02d</code>）</td><td>已有</td><td><span class="tag t-chg">核对</span> 档号预览组件</td></tr>
+  </table>
+  <p>后端已经包含的修复：分页方言自动识别、去掉 <code>LIMIT</code> 硬编码（<code>d3c393d</code>）；测试修复，演示数据生成器已禁用（<code>ef8a604</code>）。</p>
+  <h3>"莱矿"定制点</h3>
+  <div class="grid">
+    <div class="card"><b>React 界面</b>网页标题、顶栏、侧滑菜单、登录页"莱矿集团 · 档案管理中心"、打印封皮"莱矿 / 莱矿档案室"、<code>.env.*</code></div>
+    <div class="card"><b>后端</b><code>ArchivePdfGenerator</code> 封皮落款、导入模板示例、演示数据生成器（莱矿集团、LK-00x）</div>
+    <div class="card"><b>初始化 SQL</b>根部门"莱矿集团"、全宗号 LK-001…、矿山设备代号 DJ/DQ/KT/TJ</div>
+    <div class="card"><b>命名 / 部署</b><code>laikuang-archive</code>、库名 <code>laikuang_archive</code>、<code>/opt/lkda</code>、<code>lkda.service</code>、文档标题</div>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="no">3</span>品牌与图标</h2>
+  <p><b>设计思路：</b>档案盒代表"档案"；一页文件沿金色弧线飞入盒中，代表"灵动"，也就是归档流转轻快顺畅。背景用青绿到靛蓝的渐变，传达可信、专业、现代。图形只有几何块面，缩到 16px 仍能辨认，深色和浅色背景上都清楚。</p>
+  <div class="icon-row">
+    <figure>
+      <svg width="160" height="160" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="i1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0EA5A4"/><stop offset="1" stop-color="#3B4FD8"/></linearGradient></defs>
+        <rect width="64" height="64" rx="15" fill="url(#i1)"/>
+        <path d="M10 26 C 18 14, 30 9, 48 9" fill="none" stroke="#FCD34D" stroke-width="2.6" stroke-linecap="round" opacity=".9"/>
+        <g transform="rotate(-14 32 22)"><rect x="23" y="10" width="18" height="22" rx="2.5" fill="#FFF7D6"/><rect x="26.5" y="15" width="11" height="2.2" rx="1.1" fill="#F59E0B"/><rect x="26.5" y="20" width="8" height="2.2" rx="1.1" fill="#F59E0B" opacity=".7"/></g>
+        <rect x="12" y="28" width="40" height="8" rx="2.5" fill="#fff"/>
+        <path d="M15 36h34v12a5 5 0 0 1-5 5H20a5 5 0 0 1-5-5z" fill="#fff" fill-opacity=".92"/>
+        <rect x="26.5" y="41" width="11" height="3.6" rx="1.8" fill="#3B4FD8"/>
+      </svg>
+      <figcaption>主图标 512</figcaption>
+    </figure>
+    <figure><svg width="64" height="64" viewBox="0 0 64 64"><use href="#i-mini"/></svg><figcaption>应用 64</figcaption></figure>
+    <figure><svg width="32" height="32" viewBox="0 0 64 64"><use href="#i-mini"/></svg><figcaption>favicon 32</figcaption></figure>
+    <figure class="dark"><svg width="64" height="64" viewBox="0 0 64 64"><use href="#i-mini"/></svg><figcaption style="color:#9ca3af">深色背景</figcaption></figure>
+    <figure>
+      <div style="display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 16px;background:#fff">
+        <svg width="36" height="36" viewBox="0 0 64 64"><use href="#i-mini"/></svg>
+        <span style="font-size:20px;font-weight:700;letter-spacing:2px;color:#1b2233">灵动档案</span>
+      </div>
+      <figcaption>顶栏横版组合</figcaption>
+    </figure>
+  </div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="i2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0EA5A4"/><stop offset="1" stop-color="#3B4FD8"/></linearGradient>
+      <g id="i-mini">
+        <rect width="64" height="64" rx="15" fill="url(#i2)"/>
+        <path d="M10 26 C 18 14, 30 9, 48 9" fill="none" stroke="#FCD34D" stroke-width="2.6" stroke-linecap="round" opacity=".9"/>
+        <g transform="rotate(-14 32 22)"><rect x="23" y="10" width="18" height="22" rx="2.5" fill="#FFF7D6"/><rect x="26.5" y="15" width="11" height="2.2" rx="1.1" fill="#F59E0B"/><rect x="26.5" y="20" width="8" height="2.2" rx="1.1" fill="#F59E0B" opacity=".7"/></g>
+        <rect x="12" y="28" width="40" height="8" rx="2.5" fill="#fff"/>
+        <path d="M15 36h34v12a5 5 0 0 1-5 5H20a5 5 0 0 1-5-5z" fill="#fff" fill-opacity=".92"/>
+        <rect x="26.5" y="41" width="11" height="3.6" rx="1.8" fill="#3B4FD8"/>
+      </g>
+    </defs>
+  </svg>
+  <table>
+    <tr><th>交付文件（<code>lkda-web-react/public/</code>）</th><th>用途</th></tr>
+    <tr><td><code>logo.svg</code></td><td>主图标矢量源文件；顶栏、登录页、侧滑菜单里的 <code>&lt;BrandLogo/&gt;</code> 组件</td></tr>
+    <tr><td><code>favicon.svg</code> / <code>favicon.ico</code></td><td>浏览器标签页图标</td></tr>
+    <tr><td><code>apple-touch-icon.png</code>（180）</td><td>iOS 添加到主屏幕</td></tr>
+    <tr><td><code>icon-192.png</code> / <code>icon-512.png</code> / <code>icon-maskable-512.png</code></td><td>PWA 清单 <code>manifest.webmanifest</code>，Android 主屏幕</td></tr>
+  </table>
+  <p>品牌色写进 Tailwind 主题变量：<code>--brand-teal #0EA5A4</code>、<code>--brand-indigo #3B4FD8</code>、<code>--brand-amber #F59E0B</code>，三套主题共用。</p>
+</section>
+
+<section id="sA">
+  <h2><span class="no">A</span>阶段 A：通用化（去莱矿）</h2>
+  <h3>A1. 品牌信息改为配置</h3>
+<pre><code># application.yml
+archive:
+  brand:
+    app-name:     ${APP_NAME:灵动档案系统}      # 系统名称：登录页、标题、顶栏
+    org-name:     ${ORG_NAME:灵动档案系统}      # 单位名称：部署时改为实际单位
+    cover-short:  ${COVER_SHORT:灵动}           # 打印封皮简称
+    archive-room: ${ARCHIVE_ROOM:档案室}        # 封皮落款</code></pre>
+  <ul>
+    <li><span class="tag t-new">新增</span> 匿名接口 <code>GET /api/system/branding</code>（Sa-Token 放行），返回以上四项。</li>
+    <li><span class="tag t-new">新增</span> React <code>brandStore</code>：启动时拉取并缓存到 localStorage，避免首屏闪动。登录页、顶栏、侧滑菜单、<code>document.title</code>、打印封皮全部从这里读取。</li>
+    <li><span class="tag t-chg">修改</span> <code>ArchivePdfGenerator</code>、导入模板示例、演示数据生成器改为注入配置。</li>
+    <li>换单位只需改环境变量后重启，<b>不用重新构建前端</b>。</li>
+  </ul>
+  <h3>A2. 初始化数据中性化（<code>sql/init.sql</code>）</h3>
+  <ul>
+    <li>根部门改为"本单位"，下设"档案室"。</li>
+    <li>全宗号只保留 <code>01</code>；删除矿山设备代号种子数据，<code>equipment_code</code> 字典保留为空（字段已可选）。</li>
+    <li>类目改为通用文书档案示例，带 <code>parent_value</code> 三级树。示例：文书 → 党群/行政/经营 → 具体类别。</li>
+  </ul>
+  <h3>A3. 命名去品牌化（不涉及 Java 包名）</h3>
+  <table>
+    <tr><th>项</th><th>原</th><th>新</th></tr>
+    <tr><td>应用名</td><td><code>laikuang-archive</code></td><td><code>lingdong-archive</code></td></tr>
+    <tr><td>默认库名</td><td><code>laikuang_archive</code></td><td><code>lingdong_archive</code>（已有环境可用 <code>DB_NAME</code> 保留原库）</td></tr>
+    <tr><td>部署目录 / 服务名</td><td><code>/opt/lkda</code>、<code>lkda.service</code></td><td><code>/opt/lingdong</code>、<code>lingdong-archive.service</code></td></tr>
+    <tr><td>前端包名 / 标题</td><td><code>lkda-web-react</code>、莱矿-档案管理系统</td><td>包名不变（避免路径大改），标题改为灵动档案系统</td></tr>
+    <tr><td>localStorage 键 <code>lkda_*</code></td><td colspan="2">保持不变：改名会让已登录用户掉线、视图偏好丢失</td></tr>
+  </table>
+  <h3>A4. 文档</h3>
+  <p><code>CLAUDE.md</code>、<code>docs/*.md</code>、<code>deploy/README.md</code> 的标题和描述改为"灵动档案系统"，并删除 Vue 相关说明。</p>
+</section>
+
+<section id="sB">
+  <h2><span class="no">B</span>阶段 B：统一 MySQL</h2>
+  <ul>
+    <li><span class="tag t-chg">修改</span> <code>application-prod.yml</code> 改回 MySQL 数据源，全部走环境变量。</li>
+    <li><span class="tag t-del">删除</span> <code>pom.xml</code> 中的 <code>mssql-jdbc</code>；删除 <code>deploy/sql/init.sqlserver.sql</code>；<code>deploy/application-prod.yml</code> 与 <code>src/main/resources</code> 合并为一份。</li>
+    <li>保留 <code>d3c393d</code> 的方言自动识别和去 <code>LIMIT</code> 写法，对 MySQL 无影响。</li>
+    <li><span class="tag t-new">新增</span> <code>sql/upgrade/V1.0.0__generic.sql</code>：给已上线环境补 <code>parent_value</code> 列、类目字典树、两位案卷号修正。原 <code>tools/*.py</code> 在仓库外，改写为 SQL 收进仓库。</li>
+    <li><span class="tag t-chg">修改</span> <code>backup.sh</code> 改为 <code>mysqldump --single-transaction --routines</code> + 上传件打包，保留 30 天。<code>provision.sh</code> 改为安装 MySQL 8 / 客户端，不再安装 sqlcmd。</li>
+    <li>年度分区：在 README 写明每年切分 <code>p_future</code> 的操作，并提供 <code>sql/maint/add_year_partition.sql</code>。</li>
+  </ul>
+</section>
+
+<section id="sC">
+  <h2><span class="no">C</span>阶段 C：React 端补齐 Vue 端功能（G1–G8）</h2>
+  <table>
+    <tr><th>改动</th><th>文件</th></tr>
+    <tr><td>API：原文上传（multipart，带进度）、下载（blob）；草稿列表、删除</td><td><code>api/file/index.ts</code>、<code>api/volume/index.ts</code></td></tr>
+    <tr><td>字典树：<code>DictItemVO.parentValue</code>、<code>getChildren(code, parent)</code></td><td><code>stores/dictStore.ts</code>、<code>types/vo</code></td></tr>
+    <tr><td>案卷表单：三级联动过滤、设备代号可选、保存草稿后引导"录入卷内文件"</td><td><code>views/volume/VolumeEditView.tsx</code></td></tr>
+    <tr><td>新组件：<code>FileEditDrawer</code>（新增和编辑共用，含上传）、<code>FileDetailDrawer</code>（只读，原文预览和下载）</td><td><code>components/file/*</code></td></tr>
+    <tr><td>新页面：待归档列表 + 路由 + 菜单 + 底部导航入口</td><td><code>views/volume/VolumeDraftListView.tsx</code>、<code>routes</code>、<code>lib/menu.ts</code></td></tr>
+    <tr><td>FileListView 拆分瘦身（1000+ 行 → 列表 + 抽屉）</td><td><code>views/file/FileListView.tsx</code></td></tr>
+    <tr><td>核对两位案卷号预览、业务码 401 踢回登录、PDF 打印 <code>type</code> 参数、分页拖拽下标换算</td><td><code>ArchiveNoPreview</code>、<code>lib/http.ts</code> 等</td></tr>
+  </table>
+</section>
+
+<section id="sD">
+  <h2><span class="no">D</span>阶段 D：手机端专项优化</h2>
+  <div class="grid">
+    <div class="card"><b>📷 拍照归档</b><code>accept="image/*,application/pdf" capture</code> 直接调用相机；上传有进度条；前端预检大小上限。</div>
+    <div class="card"><b>📝 表单</b>案卷表单按"基本信息 / 类目 / 期限密级 / 备注"分组折叠；数字和日期字段用 <code>inputmode</code>；键盘弹起时操作栏不被遮挡。</div>
+    <div class="card"><b>📋 列表</b>手机端默认卡片视图；下拉刷新；滚动到底自动加载，替代分页器。</div>
+    <div class="card"><b>↕ 排序</b>手机端文件排序改为"上移/下移"按钮，触摸拖拽误触多；桌面端保留拖拽。</div>
+    <div class="card"><b>✅ 审批</b>待审核、待确认、借阅、销毁审批用卡片 + 底部"通过/驳回"按钮；驳回原因在底部弹层填写。</div>
+    <div class="card"><b>🖨 PDF</b>手机端"打印"直接下载或打开后端生成的 PDF，不显示网页打印预览。</div>
+    <div class="card"><b>📱 PWA</b>添加清单和图标，可添加到主屏幕、全屏打开；暂不做离线缓存，避免旧版本缓存问题。</div>
+    <div class="card"><b>📐 适配</b>处理刘海屏安全区 <code>env(safe-area-inset-*)</code>；按 360×640、390×844、768 宽三档验收，iOS Safari 和 Android Chrome 各测一遍。</div>
+  </div>
+</section>
+
+<section id="sE">
+  <h2><span class="no">E</span>阶段 E：删除 Vue 前端</h2>
+  <ul>
+    <li><span class="tag t-del">删除</span> 整个 <code>lkda-web/</code> 目录（删除前打 tag <code>vue-final</code>，需要时可以找回）。</li>
+    <li><span class="tag t-chg">修改</span> <code>start.sh</code>、<code>serve.sh</code>、<code>deploy/deploy.sh</code> 只构建和启动 <code>lkda-web-react</code>；同步更新 <code>.gitignore</code>、<code>CLAUDE.md</code> 中的前端目录约定。</li>
+  </ul>
+</section>
+
+<section id="sF">
+  <h2><span class="no">F</span>阶段 F：可部署版本</h2>
+  <h3>F1. 方式一：systemd + Nginx（原有方式，更新）</h3>
+  <div class="arch">
+    <div class="box">浏览器 / 手机<small>HTTPS 443</small></div><span class="arrow">→</span>
+    <div class="box">Nginx<small>静态 dist + /api 反代</small></div><span class="arrow">→</span>
+    <div class="box">Spring Boot jar<small>systemd · 8080</small></div><span class="arrow">→</span>
+    <div class="box">MySQL 8.0<small>3306</small></div>
+  </div>
+  <ul>
+    <li><span class="tag t-chg">清理</span> 删除 Nginx 中未使用的 <code>/files/</code> 上传目录配置（原为 <code>internal</code>，外部不可直接访问），上传件统一只走 <code>/api/file/{id}/original</code>，由后端鉴权。<em>（阶段 B 已完成；初版方案误写为"可绕过鉴权"，已更正）</em></li>
+    <li><span class="tag t-fix">修复</span> 上传上限对齐：Nginx <code>client_max_body_size 100m</code> 与 Spring <code>max-file-size 50MB</code> 不一致，统一用 <code>UPLOAD_MAX_SIZE</code> 配置（默认 100MB）。</li>
+    <li>JDK 环境装 <code>fonts-wqy-zenhei</code> 等中文字体，否则 PDF 中文乱码。</li>
+  </ul>
+
+  <h3>F2. 方式二：Docker Compose 一键部署（新增）</h3>
+  <div class="arch">
+    <div class="box">web<small>nginx:1.27-alpine<br>React dist</small></div><span class="arrow">→</span>
+    <div class="box">app<small>temurin:17-jre<br>archive.jar</small></div><span class="arrow">→</span>
+    <div class="box">db<small>mysql:8.0<br>首次自动建库</small></div>
+  </div>
+<pre><code>docker/
+├── Dockerfile.app        # 多阶段：maven:3.9-temurin-17 构建 → temurin:17-jre 运行（含中文字体）
+├── Dockerfile.web        # 多阶段：node:20-alpine 构建 → nginx:1.27-alpine
+├── nginx.conf            # SPA 回退 + /api 反代 + gzip + 安全头
+└── mysql/conf.d/my.cnf   # 已有：utf8mb4、时区等
+docker-compose.yml
+.env.example              # APP_NAME / ORG_NAME / DB_PASSWORD / HTTP_PORT / UPLOAD_MAX_SIZE …</code></pre>
+<pre><code># 一键启动
+cp .env.example .env        # 改数据库密码和单位名称
+docker compose up -d --build
+# 打开 http://服务器IP  →  admin / Admin@123（首次登录后立即修改）</code></pre>
+  <ul>
+    <li><code>db</code>：把 <code>sql/init.sql</code> 挂到 <code>/docker-entrypoint-initdb.d</code>，首次启动自动建表并写入字典；有 healthcheck，<code>app</code> 等它就绪后再启动。</li>
+    <li>数据卷：<code>mysql-data</code>、<code>uploads</code>、<code>logs</code>，升级镜像不丢数据。</li>
+    <li>内网离线部署：<code>scripts/docker-save.sh</code> 把三个镜像导出成 tar，目标机 <code>docker load</code> 后即可启动。</li>
+    <li>HTTPS：可在宿主机 Nginx / Caddy 做 TLS 终结，也可以把证书挂进 <code>web</code> 容器，README 两种都写。</li>
+  </ul>
+
+  <h3>F3. 发布包</h3>
+<pre><code>scripts/release.sh  →  lingdong-archive-v1.0.0.tar.gz
+├── app/archive.jar
+├── web/                    # React dist
+├── sql/init.sql  sql/upgrade/  sql/maint/
+├── deploy/                 # systemd、nginx、provision、backup、deploy、TLS 脚本
+├── docker/  docker-compose.yml  .env.example
+└── README-部署.md          # 两种部署方式、升级、备份恢复、常见问题</code></pre>
+</section>
+
+<section id="s4">
+  <h2><span class="no">4</span>排期与验收</h2>
+  <table class="gantt">
+    <tr><th>阶段</th><th>内容</th><th>预估</th><th style="width:38%">D1 ··· D8</th></tr>
+    <tr><td>A</td><td>通用化 + 品牌 + 图标</td><td>1 天</td><td class="bar"><div class="b" style="width:12.5%"></div></td></tr>
+    <tr><td>B</td><td>统一 MySQL + 升级脚本</td><td>0.5 天</td><td class="bar"><div class="b" style="margin-left:12.5%;width:6.25%"></div></td></tr>
+    <tr><td>C</td><td>补齐 G1–G8</td><td>2 天</td><td class="bar"><div class="b" style="margin-left:18.75%;width:25%"></div></td></tr>
+    <tr><td>D</td><td>手机端优化</td><td>2–3 天</td><td class="bar"><div class="b" style="margin-left:43.75%;width:31.25%"></div></td></tr>
+    <tr><td>E</td><td>删除 Vue</td><td>0.5 天</td><td class="bar"><div class="b" style="margin-left:75%;width:6.25%"></div></td></tr>
+    <tr><td>F</td><td>部署物料 + Docker + 全量回归</td><td>1.5 天</td><td class="bar"><div class="b" style="margin-left:81.25%;width:18.75%"></div></td></tr>
+  </table>
+  <p>每个阶段单独提交到 <code>feature/generic-mobile</code>，全部完成后打 tag <code>v1.0.0</code>，再决定是否合入 <code>master</code>。</p>
+  <h3>验收清单</h3>
+  <ul class="check">
+    <li><code>mvn test</code> 全部通过（当前 187 个用例，需要可用的 MySQL）</li>
+    <li><code>npm run lint &amp;&amp; npm run build</code> 零错误</li>
+    <li>全仓 <code>grep "莱矿"</code> 无结果（Java 包名除外）</li>
+    <li><code>docker compose up -d --build</code> 在干净机器上一次启动成功</li>
+    <li>冒烟流程（手机和桌面各一遍）：登录 → 新建案卷 → 存草稿 → 录入卷内文件 + 拍照上传 → 提交审核 → 审核 → 确认归档 → 借阅申请/审批 → 打印 PDF → 销毁申请/审批</li>
+    <li>改 <code>ORG_NAME</code> 后重启，登录页、顶栏、PDF 封皮同步变化</li>
+    <li>未登录访问原文下载接口返回 401</li>
+  </ul>
+</section>
+
+<section id="s5">
+  <h2><span class="no">5</span>风险与前置条件</h2>
+  <div class="note risk"><b>已上线 SQL Server 环境：</b>如果已经有生产环境按 SQL Server 跑并且有数据，改回 MySQL 需要一次数据迁移（导出 → 字段类型转换 → 导入 → 核对）。请确认是否有这样的环境；如果没有，可以忽略。</div>
+  <div class="note risk"><b>字典树迁移：</b>已有数据的类目值要和新的三级树对得上，升级脚本只补结构和示例，不改业务数据。上线前需要在副本上演练。</div>
+  <div class="note"><b>构建环境：</b>当前机器没有 JDK、Maven、Node、Docker，无法编译、测试和验证 Docker。开工前需要安装 JDK 17、Maven 3.9、Node 20 和 Docker（含 Compose），并准备一个可用的 MySQL 8 供测试。</div>
+  <div class="note"><b>仓库外脚本：</b><code>tools/fix_archive_no_2digit.py</code>、<code>tools/rebuild_category_dicts.py</code> 不在仓库里，需要提供，或者按提交说明重写成 SQL。</div>
+</section>
+
+<footer>灵动档案系统 · 改造方案 · 基于 feature/new-ui 69f3dbd 分析 · 2026-12-17</footer>
+</div>
+</body>
+</html>

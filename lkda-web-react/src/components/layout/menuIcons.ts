@@ -1,0 +1,53 @@
+import {
+  LayoutDashboard,
+  FolderOpen,
+  FileText,
+  FilePen,
+  Upload,
+  CheckCircle,
+  Clock,
+  CircleCheck,
+  ClipboardList,
+  BookOpen,
+  User,
+  PenSquare,
+  List,
+  Trash2,
+  Settings,
+  UserCircle,
+  Building,
+  Library,
+  ScrollText,
+  Gavel,
+  type LucideIcon,
+} from 'lucide-react'
+
+/** lib/menu.ts 里的 icon 名 → 图标组件（侧栏、手机菜单共用） */
+export const menuIcons: Record<string, LucideIcon> = {
+  LayoutDashboard,
+  FolderOpen,
+  FileText,
+  FilePen,
+  Upload,
+  CheckCircle,
+  Clock,
+  CircleCheck,
+  ClipboardList,
+  BookOpen,
+  User,
+  PenSquare,
+  List,
+  Trash2,
+  Settings,
+  UserCircle,
+  Building,
+  Library,
+  ScrollText,
+  Gavel,
+}
+
+export const ROLE_LABEL: Record<string, string> = {
+  user: '普通员工',
+  archive_admin: '档案管理员',
+  company_leader: '公司领导',
+}

@@ -1,10 +1,13 @@
 package com.laikuang.archive.volume.service;
 
 import cn.dev33.satoken.stp.StpUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.laikuang.archive.common.constant.ResultCode;
 import com.laikuang.archive.common.domain.PageQuery;
 import com.laikuang.archive.common.exception.BusinessException;
 import com.laikuang.archive.common.util.PasswordUtil;
+import com.laikuang.archive.file.domain.entity.ArchiveFile;
+import com.laikuang.archive.file.mapper.ArchiveFileMapper;
 import com.laikuang.archive.system.domain.entity.SysUser;
 import com.laikuang.archive.system.mapper.SysUserMapper;
 import com.laikuang.archive.system.service.AuthService;
@@ -42,6 +45,9 @@ class ArchiveVolumeServiceTest {
 
     @Autowired
     private SysUserMapper userMapper;
+
+    @Autowired
+    private ArchiveFileMapper fileMapper;
 
     @Autowired
     private AuthService authService;
@@ -99,8 +105,35 @@ class ArchiveVolumeServiceTest {
 
         assertNotNull(preview.getSuggestedVolumeNo());
         assertNotNull(preview.getArchiveNo());
-        // 已存在一个案卷，推荐案卷号应为 002
-        assertEquals("002", preview.getSuggestedVolumeNo());
+        // 已存在一个案卷，推荐案卷号应为 02（案卷号两位，见 69f3dbd）
+        assertEquals("02", preview.getSuggestedVolumeNo());
+    }
+
+    @Test
+    @DisplayName("档号生成：不填三级类目和设备代号时，案卷号同样递增")
+    void volumeNoShouldIncrementWithoutOptionalFields() {
+        ArchiveVolumeSaveDTO first = buildVolumeDto();
+        first.setCategoryL3(null);
+        first.setDeviceCode(null);
+        ArchiveVolumeVO v1 = volumeService.createVolume(first);
+
+        ArchiveVolumeSaveDTO second = buildVolumeDto();
+        second.setCategoryL3("");
+        second.setDeviceCode("");
+        ArchiveVolumeVO v2 = volumeService.createVolume(second);
+
+        assertEquals("01.8.01." + v1.getVolumeNo(), v1.getArchiveNo());
+        assertEquals(Integer.parseInt(v1.getVolumeNo()) + 1, Integer.parseInt(v2.getVolumeNo()));
+    }
+
+    @Test
+    @DisplayName("档号生成：已删除草稿的案卷号不复用（档号仍占唯一索引）")
+    void deletedDraftVolumeNoShouldNotBeReused() {
+        ArchiveVolumeVO v1 = volumeService.createVolume(buildVolumeDto());
+        volumeService.deleteVolume(v1.getRecordId(), v1.getYear());
+
+        ArchiveVolumeVO v2 = assertDoesNotThrow(() -> volumeService.createVolume(buildVolumeDto()));
+        assertNotEquals(v1.getArchiveNo(), v2.getArchiveNo());
     }
 
     // ==================== 草稿修改与删除 ====================
@@ -116,6 +149,40 @@ class ArchiveVolumeServiceTest {
 
         ArchiveVolumeVO after = volumeService.getVolumeDetail(vo.getRecordId(), vo.getYear());
         assertEquals("更新后的题名", after.getVolumeTitle());
+    }
+
+    @Test
+    @DisplayName("更新案卷：分类变化导致档号变化时，卷内文件同步新档号")
+    void updateArchiveNoShouldCascadeToFiles() {
+        ArchiveVolumeVO vo = volumeService.createVolume(buildVolumeDto());
+
+        ArchiveFile file = new ArchiveFile();
+        file.setYear(vo.getYear());
+        file.setArchiveNo(vo.getArchiveNo());
+        file.setVolumeNo(vo.getVolumeNo());
+        file.setSeqNo(1);
+        file.setFileTitle("卷内文件");
+        file.setStatus(0);
+        file.setDestroyFlag(0);
+        file.setCompilerId(adminUserId);
+        fileMapper.insert(file);
+
+        ArchiveVolumeUpdateDTO update = new ArchiveVolumeUpdateDTO();
+        update.setVolumeTitle(vo.getVolumeTitle());
+        update.setCategoryL1("8");
+        update.setCategoryL2("02");
+        update.setCategoryL3("");
+        update.setDeviceCode("");
+        volumeService.updateVolume(vo.getRecordId(), vo.getYear(), update);
+
+        ArchiveVolumeVO after = volumeService.getVolumeDetail(vo.getRecordId(), vo.getYear());
+        assertEquals("01.8.02." + vo.getVolumeNo(), after.getArchiveNo());
+
+        ArchiveFile reloaded = fileMapper.selectOne(new LambdaQueryWrapper<ArchiveFile>()
+                .eq(ArchiveFile::getRecordId, file.getRecordId())
+                .eq(ArchiveFile::getYear, vo.getYear()));
+        assertEquals(after.getArchiveNo(), reloaded.getArchiveNo());
+        assertEquals("02", reloaded.getCategoryL2());
     }
 
     @Test

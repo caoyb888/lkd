@@ -1,0 +1,89 @@
+# ───────────────────────────────────────────────────────────────
+# 灵动档案系统 · Docker Compose 一键部署
+#
+#   cp .env.example .env      # 至少改两个数据库密码和单位名称
+#   docker compose up -d --build
+#   打开 http://服务器IP:${HTTP_PORT}  → admin / Admin@123（首次登录后立即修改）
+#
+# 数据卷 mysql-data / uploads / app-logs 与容器分离，升级镜像不丢数据。
+# 内网离线部署见 scripts/docker-save.sh。
+# ───────────────────────────────────────────────────────────────
+name: ${COMPOSE_PROJECT_NAME:-lingdong}
+
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?请在 .env 中设置 DB_ROOT_PASSWORD}
+      # init.sql 固定建库 lingdong_archive，这里的库名不要改
+      MYSQL_DATABASE: lingdong_archive
+      MYSQL_USER: ${DB_USERNAME:-lingdong_app}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?请在 .env 中设置 DB_PASSWORD}
+    volumes:
+      - mysql-data:/var/lib/mysql
+      # z：SELinux 主机（openEuler / RHEL）上给挂载文件打容器可读标签，否则 MySQL 读不到；其他系统无影响
+      - ./docker/mysql/conf.d:/etc/mysql/conf.d:ro,z
+      # 只在数据卷为空（首次启动）时执行：建表、分区、字典与管理员账号
+      - ./sql/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro,z
+    healthcheck:
+      # 走 TCP：初始化阶段的临时实例不监听网络，避免 app 过早连接
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  app:
+    image: ${IMAGE_PREFIX:-lingdong}/archive-app:${APP_VERSION:-1.0.0}
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.app
+      args:
+        MAVEN_MIRROR: ${MAVEN_MIRROR:-}
+        APT_MIRROR: ${APT_MIRROR:-}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      TZ: Asia/Shanghai
+      SPRING_PROFILES_ACTIVE: prod
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: lingdong_archive
+      DB_USERNAME: ${DB_USERNAME:-lingdong_app}
+      DB_PASSWORD: ${DB_PASSWORD}
+      APP_NAME: ${APP_NAME:-灵动档案系统}
+      ORG_NAME: ${ORG_NAME:-灵动档案系统}
+      COVER_SHORT: ${COVER_SHORT:-灵动}
+      ARCHIVE_ROOM: ${ARCHIVE_ROOM:-档案室}
+      UPLOAD_MAX_SIZE: ${UPLOAD_MAX_MB:-100}MB
+      JAVA_OPTS: ${JAVA_OPTS:--XX:MaxRAMPercentage=70 -XX:+UseG1GC -Dfile.encoding=UTF-8}
+    volumes:
+      - uploads:/data/uploads
+      - app-logs:/app/logs
+
+  web:
+    image: ${IMAGE_PREFIX:-lingdong}/archive-web:${APP_VERSION:-1.0.0}
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.web
+      args:
+        UPLOAD_MAX_MB: ${UPLOAD_MAX_MB:-100}
+        NPM_REGISTRY: ${NPM_REGISTRY:-}
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      TZ: Asia/Shanghai
+      UPLOAD_MAX_MB: ${UPLOAD_MAX_MB:-100}
+    ports:
+      - "${HTTP_BIND:-0.0.0.0}:${HTTP_PORT:-80}:80"
+
+volumes:
+  mysql-data:
+  uploads:
+  app-logs:

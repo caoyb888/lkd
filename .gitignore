@@ -31,7 +31,7 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
-lkda-web/dist/
+lkda-web-react/dist/
 *.local
 
 # Logs
@@ -54,6 +54,9 @@ docker/mysql/conf/
 .env
 .env.local
 .env.*.local
+
+# 发布包（scripts/release.sh 产物）
+release/
 
 # Misc
 *.tmp

@@ -1,0 +1,119 @@
+/* Inter 只含拉丁字符（数字、档号、英文），随前端打包、离线可用；中文走系统字体 */
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/inter/700.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* ============================================================
+     灵动档案 · 静谧深靛（Calm Archive）设计变量 — 单一浅色主题
+     80% 暖雾白/纯白留白，15% 中性灰，5% 主题色。
+     去阴影、重 1px 细边框；层级靠背景色差区分。
+     换客户皮肤只需改 --brand* 三个值（及 RGB 通道）。
+     ============================================================ */
+  :root {
+    /* 品牌色（RGB 通道供 Tailwind 透明度修饰符使用） */
+    --brand-rgb: 30 58 95;          /* #1E3A5F 静谧深靛 */
+    --brand-hover-rgb: 43 82 130;   /* #2B5282 雅致蓝灰 */
+    --brand-strong-rgb: 21 43 71;   /* #152B47 深色文字/按下 */
+    --brand: rgb(var(--brand-rgb));
+    --brand-hover: rgb(var(--brand-hover-rgb));
+    --brand-soft: #EBF0F5;          /* 选中行、选中导航、借阅中标签底 */
+
+    /* AI 专属渐变：严格限定于 AI 功能入口（当前版本尚未使用） */
+    --ai-start: #4F46E5;
+    --ai-end: #06B6D4;
+
+    /* 画布 / 表面 / 线 / 文字 */
+    --bg: #F7F8FA;           /* 页面画布：暖雾白 */
+    --surface: #FFFFFF;      /* 卡片、表格、抽屉、弹窗 */
+    --surface-2: #F3F4F6;    /* 次级底：输入框悬停、表头、分段控件 */
+    --surface-hi: #E5E7EB;
+    --line: #E5E7EB;         /* 1px 细边框 */
+    --line-soft: #EEF0F3;    /* 列表行之间更轻的分隔 */
+    --text: #1F2937;         /* 炭墨灰：标题、正文主信息 */
+    --text-dim: #4B5563;     /* 正文次信息 */
+    --text-faint: #6B7280;   /* 石板灰：档号、时间、表头、占位 */
+
+    --radius: 8px;           /* 按钮、输入框 */
+    --radius-lg: 12px;       /* 卡片、容器 */
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+    /* ---- 旧变量名别名：组件里大量直接引用，保留以免逐个改 ---- */
+    --color-primary: var(--brand);
+    --color-bg-main: var(--surface);
+    --color-bg-aside: var(--surface);
+    --color-bg-soft: var(--surface-2);
+    --color-bg-page: var(--bg);
+    --color-bg-lighter: var(--surface-2);
+    --color-slate-title: var(--text);
+    --color-slate-body: var(--text-dim);
+    --color-border-light: var(--line);
+    --color-border-medium: #D1D5DB;
+    --color-skeleton: var(--surface-2);
+
+    color-scheme: light;
+  }
+
+  html {
+    font-family: Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC',
+      'Microsoft YaHei', 'Noto Sans SC', 'Source Han Sans SC', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply text-slate-body;
+    background-color: var(--bg);
+  }
+
+  h1, h2, h3, h4 {
+    color: var(--text);
+  }
+
+  ::selection {
+    background: var(--brand-soft);
+    color: var(--text);
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--brand-rgb) / 0.55);
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    10%, 30%, 50%, 70%, 90% { transform: translateX(-4px); }
+    20%, 40%, 60%, 80% { transform: translateX(4px); }
+  }
+
+  .animate-shake {
+    animation: shake 0.5s ease-in-out;
+  }
+
+  /* 档号、年度、页数等数字列：等宽数字，所有数字垂直对齐 */
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}
+
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}

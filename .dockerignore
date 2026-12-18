@@ -1,0 +1,18 @@
+# 构建上下文只需要 pom.xml、src/、lkda-web-react/、docker/
+.git
+.claude
+**/node_modules
+**/dist
+target
+logs
+uploads
+docs
+deploy
+sql
+*.log
+.env
+.env.*
+!.env.example
+# 本地凭据，绝不能进镜像
+gitkey.txt
+t4machine.txt

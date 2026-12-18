@@ -27,13 +27,13 @@ public class WebMvcConfig implements WebMvcConfigurer {
         registry.addInterceptor(traceIdInterceptor)
                 .addPathPatterns("/**");
 
-        // 2. Sa-Token 登录校验，放行登录接口
+        // 2. Sa-Token 登录校验，放行登录接口与品牌信息接口（登录页需匿名读取）
         // SaRouter.notMatch 使用完整请求 URI（含 context-path），Spring excludePathPatterns 使用去掉 context-path 后的路径
         registry.addInterceptor(new SaInterceptor(handle ->
                 SaRouter.match("/**")
-                        .notMatch("/api/auth/login")
+                        .notMatch("/api/auth/login", "/api/system/branding")
                         .check(r -> StpUtil.checkLogin())
         )).addPathPatterns("/**")
-          .excludePathPatterns("/auth/login");
+          .excludePathPatterns("/auth/login", "/system/branding");
     }
 }

@@ -15,8 +15,8 @@
     <groupId>com.laikuang</groupId>
     <artifactId>archive</artifactId>
     <version>1.0.0</version>
-    <name>laikuang-archive</name>
-    <description>莱矿-档案管理系统</description>
+    <name>lingdong-archive</name>
+    <description>灵动档案系统</description>
 
     <properties>
         <java.version>17</java.version>
@@ -65,12 +65,13 @@
             <version>${mybatis-plus.version}</version>
         </dependency>
 
-        <!-- MySQL 驱动 -->
+        <!-- MySQL 驱动（开发与生产统一使用 MySQL 8.0） -->
         <dependency>
             <groupId>com.mysql</groupId>
             <artifactId>mysql-connector-j</artifactId>
             <scope>runtime</scope>
         </dependency>
+
 
         <!-- Sa-Token (Spring Boot 3 专用 starter) -->
         <dependency>
@@ -126,6 +127,13 @@
             <groupId>org.bouncycastle</groupId>
             <artifactId>bcprov-jdk18on</artifactId>
             <version>1.78.1</version>
+        </dependency>
+
+        <!-- OpenHTMLToPDF：HTML 转 PDF -->
+        <dependency>
+            <groupId>com.openhtmltopdf</groupId>
+            <artifactId>openhtmltopdf-pdfbox</artifactId>
+            <version>1.0.10</version>
         </dependency>
 
         <!-- 测试 -->

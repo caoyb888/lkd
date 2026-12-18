@@ -1,6 +1,6 @@
 #!/bin/bash
 # ═══════════════════════════════════════════════════════════════
-# 莱矿-档案管理系统 一键启动脚本（低配置服务器优化版）
+# 灵动档案系统 一键启动脚本（低配置服务器优化版）
 # 适用: 2C2G 及以下云服务器
 # 用法:
 #   ./start.sh dev   # 开发模式
@@ -22,7 +22,7 @@ CYAN='\033[36m'
 # ── 路径 ────────────────────────────────────────────────────────
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BACKEND_DIR="$SCRIPT_DIR"
-FRONTEND_DIR="$SCRIPT_DIR/lkda-web"
+FRONTEND_DIR="$SCRIPT_DIR/lkda-web-react"
 JAR_FILE="$BACKEND_DIR/target/archive-1.0.0.jar"
 LOG_DIR="$BACKEND_DIR/logs"
 
@@ -53,7 +53,7 @@ if [[ "$MODE" == "stop" ]]; then
     sleep 2
   fi
   # 停止前端 dev server
-  NODE_PIDS=$(pgrep -f "lkda-web.*vite" || true)
+  NODE_PIDS=$(pgrep -f "lkda-web-react.*vite" || true)
   if [[ -n "$NODE_PIDS" ]]; then
     echo -e "  停止前端 Node 进程: $NODE_PIDS"
     kill $NODE_PIDS 2>/dev/null || true
@@ -70,7 +70,7 @@ if [[ "$MODE" != "dev" && "$MODE" != "prod" ]]; then
 fi
 
 # ── 资源检测 ────────────────────────────────────────────────────
-echo -e "${BOLD}${CYAN}═══ 莱矿-档案管理系统 一键启动（低配置优化版）═══${RESET}\n"
+echo -e "${BOLD}${CYAN}═══ 灵动档案系统 一键启动（低配置优化版）═══${RESET}\n"
 
 # 内存检测
 MEM_TOTAL=$(free -m | awk '/^Mem:/{print $2}')
@@ -284,7 +284,7 @@ done
 # ── 就绪提示 ────────────────────────────────────────────────────
 echo ""
 echo -e "${BOLD}${GREEN}═══════════════════════════════════════════════════════════════${RESET}"
-echo -e "${BOLD}${GREEN}  莱矿-档案管理系统 已全部启动${RESET}"
+echo -e "${BOLD}${GREEN}  灵动档案系统 已全部启动${RESET}"
 echo -e "${GREEN}═══════════════════════════════════════════════════════════════${RESET}"
 echo ""
 echo -e "  ${BOLD}访问地址:${RESET}"

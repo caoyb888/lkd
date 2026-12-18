@@ -16,13 +16,21 @@ import com.laikuang.archive.volume.domain.dto.ArchiveVolumeSaveDTO;
 import com.laikuang.archive.volume.domain.vo.ArchiveVolumeVO;
 import com.laikuang.archive.volume.mapper.ArchiveVolumeMapper;
 import com.laikuang.archive.volume.service.ArchiveVolumeService;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.util.AopTestUtils;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.annotation.Transactional;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -126,10 +134,77 @@ class ArchiveFileServiceTest {
     @DisplayName("新建文件：案卷不存在，应拦截")
     void createFileWithNonExistentVolumeShouldFail() {
         ArchiveFileSaveDTO dto = buildFileDto(testVolume);
-        dto.setVolumeNo("NOT_EXIST");
+        dto.setArchiveNo("NOT_EXIST"); // 关联键为档号（archiveNo + year）
         BusinessException ex = assertThrows(BusinessException.class,
                 () -> fileService.createFile(dto));
         assertTrue(ex.getMessage().contains("不存在"));
+    }
+
+    // ==================== 电子原文白名单 ====================
+
+    @TempDir
+    Path uploadTmp;
+
+    private String originalUploadDir;
+
+    @AfterEach
+    void restoreUploadDir() {
+        if (originalUploadDir != null) {
+            Object target = AopTestUtils.getTargetObject(fileService);
+            ReflectionTestUtils.setField(target, "uploadDir", originalUploadDir);
+        }
+    }
+
+    private ArchiveFileVO createFileWithUploadDir() {
+        Object target = AopTestUtils.getTargetObject(fileService);
+        originalUploadDir = (String) ReflectionTestUtils.getField(target, "uploadDir");
+        ReflectionTestUtils.setField(target, "uploadDir", uploadTmp.toString());
+        return fileService.createFile(buildFileDto(testVolume));
+    }
+
+    @Test
+    @DisplayName("上传原文：真实 PNG 照片应成功，并去掉客户端目录")
+    void uploadPngShouldSuccess() throws Exception {
+        ArchiveFileVO vo = createFileWithUploadDir();
+        byte[] png = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0x0D};
+        String stored = fileService.uploadOriginal(vo.getRecordId(), vo.getYear(),
+                new MockMultipartFile("file", "dcim/IMG_0001.PNG", "image/png", png));
+        assertEquals(vo.getRecordId() + "_IMG_0001.PNG", stored);
+        assertTrue(Files.exists(uploadTmp.resolve(stored)));
+    }
+
+    @Test
+    @DisplayName("上传原文：JPG 照片应成功")
+    void uploadJpgShouldSuccess() {
+        ArchiveFileVO vo = createFileWithUploadDir();
+        byte[] jpg = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0, 0x10};
+        assertDoesNotThrow(() -> fileService.uploadOriginal(vo.getRecordId(), vo.getYear(),
+                new MockMultipartFile("file", "photo.jpeg", "image/jpeg", jpg)));
+    }
+
+    @Test
+    @DisplayName("上传原文：白名单外的扩展名应拒绝")
+    void uploadExeShouldFail() {
+        ArchiveFileVO vo = createFileWithUploadDir();
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> fileService.uploadOriginal(vo.getRecordId(), vo.getYear(),
+                        new MockMultipartFile("file", "setup.exe", null, new byte[]{'M', 'Z', 0, 0})));
+        assertEquals(ResultCode.PARAM_ERROR, ex.getCode());
+        assertTrue(ex.getMessage().contains("不支持的文件类型"));
+    }
+
+    @Test
+    @DisplayName("上传原文：改了后缀的伪造 PDF 应拒绝")
+    void uploadFakePdfShouldFail() throws Exception {
+        ArchiveFileVO vo = createFileWithUploadDir();
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> fileService.uploadOriginal(vo.getRecordId(), vo.getYear(),
+                        new MockMultipartFile("file", "report.pdf", "application/pdf",
+                                "#!/bin/sh\necho hi".getBytes())));
+        assertTrue(ex.getMessage().contains("不符"));
+        try (var files = Files.list(uploadTmp)) {
+            assertEquals(0, files.count());
+        }
     }
 
     // ==================== 修改与删除 ====================
@@ -209,7 +284,7 @@ class ArchiveFileServiceTest {
         fileService.createFile(buildFileDto(testVolume, 2));
         fileService.createFile(buildFileDto(testVolume, 1));
 
-        var list = fileService.listFilesByVolume(testVolume.getVolumeNo(), testVolume.getYear());
+        var list = fileService.listFilesByVolume(testVolume.getArchiveNo(), testVolume.getYear());
         assertEquals(2, list.size());
         assertTrue(list.get(0).getSeqNo() <= list.get(1).getSeqNo());
     }

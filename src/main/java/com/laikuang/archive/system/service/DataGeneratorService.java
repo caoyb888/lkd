@@ -5,6 +5,7 @@ import com.laikuang.archive.approve.domain.entity.ArchiveApproveLog;
 import com.laikuang.archive.approve.mapper.ArchiveApproveLogMapper;
 import com.laikuang.archive.borrow.domain.entity.ArchiveBorrow;
 import com.laikuang.archive.borrow.mapper.ArchiveBorrowMapper;
+import com.laikuang.archive.common.config.BrandProperties;
 import com.laikuang.archive.common.util.PasswordUtil;
 import com.laikuang.archive.file.domain.entity.ArchiveFile;
 import com.laikuang.archive.file.mapper.ArchiveFileMapper;
@@ -50,6 +51,7 @@ public class DataGeneratorService {
     private final ArchiveBorrowMapper borrowMapper;
     private final ArchiveApproveLogMapper approveLogMapper;
     private final SysNotificationMapper notificationMapper;
+    private final BrandProperties brand;
 
     private static final int BATCH_SIZE = 50;
 
@@ -129,8 +131,8 @@ public class DataGeneratorService {
     private int generateDepts() {
         List<SysDept> list = new ArrayList<>();
         // 一级部门（parent=1）
-        String[] firstLevel = {"生产技术部", "安全监察部", "机电管理部", "通风防尘部", "地质测量部",
-                "人力资源部", "财务部", "物资供应部", "综合办公室", "工会办公室"};
+        String[] firstLevel = {"业务管理部", "安全质量部", "设备管理部", "信息技术部", "规划发展部",
+                "人力资源部", "财务部", "采购供应部", "综合办公室", "工会办公室"};
         for (int i = 0; i < firstLevel.length; i++) {
             SysDept d = new SysDept();
             d.setDeptName(firstLevel[i]);
@@ -140,11 +142,11 @@ public class DataGeneratorService {
         }
         // 二级部门
         String[][] secondLevel = {
-                {"采煤一队", "采煤二队", "掘进一队", "掘进二队"},
-                {"安全培训科", "隐患排查科", "应急指挥科"},
-                {"电气维修班", "机械维修班", "自动化控制科"},
-                {"通风科", "防尘科", "瓦斯监测科"},
-                {"地质勘探科", "测量绘图科", "储量管理科"},
+                {"业务一科", "业务二科", "运营一科", "运营二科"},
+                {"安全培训科", "质量监督科", "应急管理科"},
+                {"设备维护科", "资产管理科", "技术保障科"},
+                {"系统运维科", "网络安全科", "数据管理科"},
+                {"战略规划科", "项目管理科", "统计分析科"},
                 {"招聘培训科", "薪酬福利科", "绩效考核科", "劳动关系科"},
                 {"会计核算科", "资金管理科", "成本管理科", "税务管理科"},
                 {"采购科", "仓储管理科", "物流配送科"},
@@ -243,12 +245,12 @@ public class DataGeneratorService {
         List<SysDictItem> list = new ArrayList<>();
         String[][][] items = {
                 // project_type
-                {{"mining", "采煤项目"}, {"tunneling", "掘进项目"}, {"ventilation", "通风项目"},
+                {{"business", "业务项目"}, {"construction", "基建项目"}, {"it", "信息化项目"},
                         {"electrical", "电气项目"}, {"mechanical", "机械项目"}, {"safety", "安全项目"},
-                        {"geology", "地质项目"}, {"survey", "测量项目"}, {"training", "培训项目"}, {"other", "其他项目"}},
+                        {"research", "科研项目"}, {"survey", "调研项目"}, {"training", "培训项目"}, {"other", "其他项目"}},
                 // device_type
-                {{"drill", "钻机"}, {"conveyor", "输送机"}, {"pump", "水泵"}, {"fan", "风机"},
-                        {"crusher", "破碎机"}, {"hoist", "提升机"}, {"monitor", "监控设备"}, {"sensor", "传感器"},
+                {{"server", "服务器"}, {"vehicle", "车辆"}, {"pump", "水泵"}, {"fan", "风机"},
+                        {"elevator", "电梯"}, {"generator", "发电机"}, {"monitor", "监控设备"}, {"sensor", "传感器"},
                         {"switch", "开关柜"}, {"transformer", "变压器"}},
                 // drawing_size
                 {{"A0", "A0"}, {"A1", "A1"}, {"A2", "A2"}, {"A3", "A3"}, {"A4", "A4"},
@@ -261,8 +263,8 @@ public class DataGeneratorService {
                 {{"A区", "A区"}, {"B区", "B区"}, {"C区", "C区"}, {"D区", "D区"}, {"E区", "E区"},
                         {"F区", "F区"}, {"G区", "G区"}, {"H区", "H区"}},
                 // compile_unit
-                {{"生产技术部", "生产技术部"}, {"安全监察部", "安全监察部"}, {"机电管理部", "机电管理部"},
-                        {"通风防尘部", "通风防尘部"}, {"地质测量部", "地质测量部"}, {"综合办公室", "综合办公室"}},
+                {{"业务管理部", "业务管理部"}, {"安全质量部", "安全质量部"}, {"设备管理部", "设备管理部"},
+                        {"信息技术部", "信息技术部"}, {"规划发展部", "规划发展部"}, {"综合办公室", "综合办公室"}},
                 // fonds_category
                 {{"administrative", "行政管理类"}, {"production", "生产技术类"}, {"scientific", "科学研究类"},
                         {"infrastructure", "基本建设类"}, {"equipment", "设备仪器类"}, {"accounting", "会计档案类"},
@@ -289,17 +291,17 @@ public class DataGeneratorService {
     private int generateVolumes() {
         List<ArchiveVolume> list = new ArrayList<>();
         String[] years = {"2020", "2021", "2022", "2023", "2024", "2025", "2026"};
-        String[] fondsNos = {"LK-001", "LK-002", "LK-003", "LK-004", "LK-005"};
+        String[] fondsNos = {"01", "02", "03", "04", "05"};
         String[] l1s = {"01", "02", "03", "04", "05"};
         String[] l2s = {"A", "B", "C", "D"};
         String[] l3s = {"01", "02", "03"};
-        String[] devices = {"DJ-01", "DJ-02", "TJ-01", "TJ-02", "KT-01", "KT-02", "DQ-01", "DQ-02"};
+        String[] devices = {"SB-01", "SB-02", "SB-03", "SB-04"};
         String[] periods = {"permanent", "30_years", "10_years"};
         String[] secs = {"public", "internal", "confidential", "secret"};
-        String[] titles = {"采煤工作面设计", "掘进巷道施工", "通风系统改造", "机电设备检修",
-                "安全规程编制", "地质勘探报告", "测量成果汇编", "人员培训记录",
-                "物资采购合同", "年度生产计划", "月度安全检查", "瓦斯监测数据",
-                "排水系统维护", "供电系统改造", "运输系统优化", "巷道支护方案",
+        String[] titles = {"年度工作总结", "项目立项报告", "办公楼改造工程", "设备检修记录",
+                "安全规程编制", "可行性研究报告", "工程竣工资料", "人员培训记录",
+                "物资采购合同", "年度经营计划", "月度安全检查", "会议纪要汇编",
+                "信息系统建设", "供电系统改造", "制度文件汇编", "合同管理台账",
                 "设备操作手册", "应急预案演练", "职业病防治", "环保监测报告"};
 
         // 获取已生成的用户ID范围（admin=1 + 新生成的150个用户）
@@ -338,7 +340,7 @@ public class DataGeneratorService {
             v.setCopies(ThreadLocalRandom.current().nextInt(1, 5));
             v.setBorrowedCopies(0);
             v.setStatus(ThreadLocalRandom.current().nextInt(4)); // 0-3
-            v.setCompileUnit("莱矿集团");
+            v.setCompileUnit(brand.getOrgName());
             v.setCompiler("立卷人" + (i + 1));
             list.add(v);
         }
@@ -391,7 +393,7 @@ public class DataGeneratorService {
                 f.setCopies(ThreadLocalRandom.current().nextInt(1, 5));
                 f.setBorrowedCopies(0);
                 f.setStatus(vol.getStatus());
-                f.setOrganization("莱矿集团");
+                f.setOrganization(brand.getOrgName());
                 list.add(f);
                 if (list.size() >= 500) break;
             }
