@@ -93,6 +93,8 @@ interface DateRange {
   to?: Date | undefined
 }
 
+const columnHelper = createColumnHelper<ApproveLogVO>()
+
 /* ── 页面组件 ───────────────────────────────────────────────── */
 export default function ApproveHistoryView() {
   const [query, setQuery] = useState<ApproveHistoryQueryDTO>({
@@ -130,7 +132,6 @@ export default function ApproveHistoryView() {
   }
 
   /* ── 表格 ─────────────────────────────────────────────────── */
-  const columnHelper = createColumnHelper<ApproveLogVO>()
 
   const columns = useMemo(
     () => [

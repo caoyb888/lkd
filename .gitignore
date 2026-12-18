@@ -55,6 +55,9 @@ docker/mysql/conf/
 .env.local
 .env.*.local
 
+# 发布包（scripts/release.sh 产物）
+release/
+
 # Misc
 *.tmp
 *.temp

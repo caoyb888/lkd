@@ -1,0 +1,27 @@
+# ───────────────────────────────────────────────────────────────
+# 灵动档案系统 · 前端镜像
+# 多阶段：node 22 构建 React dist → nginx 托管静态文件并反代 /api 到 app 容器
+# 构建上下文为仓库根目录：docker compose build web
+#
+# 构建参数：
+#   UPLOAD_MAX_MB  前端上传前的大小提示，需与后端上限一致（compose 自动传入）
+#   NPM_REGISTRY   npm 镜像，如 https://registry.npmmirror.com
+# ───────────────────────────────────────────────────────────────
+FROM node:22-alpine AS build
+ARG NPM_REGISTRY=
+ARG UPLOAD_MAX_MB=100
+WORKDIR /src
+COPY lkda-web-react/package.json lkda-web-react/package-lock.json ./
+RUN if [ -n "$NPM_REGISTRY" ]; then npm config set registry "$NPM_REGISTRY"; fi \
+ && npm ci --no-audit --no-fund
+COPY lkda-web-react/ ./
+RUN VITE_UPLOAD_MAX_MB=$UPLOAD_MAX_MB npm run build
+
+FROM nginx:1.27-alpine
+ENV TZ=Asia/Shanghai UPLOAD_MAX_MB=100
+# 官方镜像启动时用 envsubst 把 templates/*.template 渲染到 conf.d/
+COPY docker/nginx.conf /etc/nginx/templates/default.conf.template
+COPY --from=build /src/dist /usr/share/nginx/html
+EXPOSE 80
+HEALTHCHECK --interval=15s --timeout=5s --retries=3 \
+  CMD wget -q -O /dev/null http://127.0.0.1/ || exit 1

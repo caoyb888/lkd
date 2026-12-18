@@ -76,6 +76,8 @@ const STATUS_OPTIONS = [
   { label: '逾期', value: '4' },
 ]
 
+const columnHelper = createColumnHelper<BorrowVO>()
+
 /* ── 页面组件 ───────────────────────────────────────────────── */
 export default function BorrowApproveView() {
   const queryClient = useQueryClient()
@@ -179,7 +181,6 @@ export default function BorrowApproveView() {
     null
 
   /* ── 表格 ─────────────────────────────────────────────────── */
-  const columnHelper = createColumnHelper<BorrowVO>()
 
   const columns = useMemo(
     () => [

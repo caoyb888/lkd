@@ -94,6 +94,8 @@ function isDestroyLog(log: ApproveLogVO): boolean {
   return log.businessType === 3
 }
 
+const columnHelper = createColumnHelper<ApproveLogVO>()
+
 /* ── 页面组件 ───────────────────────────────────────────────── */
 export default function AuditLogView() {
   const [query, setQuery] = useState<ApproveHistoryQueryDTO>({
@@ -116,7 +118,6 @@ export default function AuditLogView() {
   const totalPages = Math.ceil((pageData?.total ?? 0) / PAGE_SIZE)
 
   /* ── 表格 ─────────────────────────────────────────────────── */
-  const columnHelper = createColumnHelper<ApproveLogVO>()
 
   const columns = useMemo(
     () => [

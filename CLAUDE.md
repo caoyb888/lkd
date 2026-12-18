@@ -312,7 +312,9 @@ MySQL 8.0
 ```
 
 - 方式一：systemd + Nginx，物料与步骤见 `deploy/README.md`（服务 `lingdong-archive`，目录 `/opt/lingdong`、`/var/www/lingdong`、`/data/lingdong/uploads`）。
-- 方式二：Docker Compose 一键部署（`docker-compose.yml`）。
+- 方式二：Docker Compose 一键部署（`docker-compose.yml` + `docker/`，配置模板 `.env.example`）。上传上限只改 `.env` 的 `UPLOAD_MAX_MB`，同时作用于后端、web 容器 Nginx 和前端提示。
+- 发布包：`scripts/release.sh [--test] [--with-images]` → `release/lingdong-archive-v<版本>.tar.gz`；离线镜像 `scripts/docker-save.sh`。两种部署步骤都写在 `deploy/README.md`。
+- 前端代码检查：`npm run lint`（`lkda-web-react/eslint.config.js`，ESLint 10 flat config，`--max-warnings 0`），提交前在测试机跑通。
 - 数据库备份：`deploy/backup.sh`（mysqldump 一致性快照 + 上传件），每天凌晨执行，保留最近 30 天，同步至异地。
 - 电子原文只经后端鉴权接口下载，Nginx 不直出上传目录。
 

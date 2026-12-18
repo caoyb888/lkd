@@ -158,6 +158,8 @@ function getBorrowVisual(
   }
 }
 
+const columnHelper = createColumnHelper<BorrowVO>()
+
 /* ── 页面组件 ───────────────────────────────────────────────── */
 export default function BorrowMyView() {
   const [query, setQuery] = useState<BorrowQueryDTO>({
@@ -192,7 +194,6 @@ export default function BorrowMyView() {
   }
 
   /* ── 表格 ─────────────────────────────────────────────────── */
-  const columnHelper = createColumnHelper<BorrowVO>()
 
   const columns = useMemo(
     () => [

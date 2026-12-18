@@ -67,6 +67,8 @@ import { toast } from 'sonner'
 /* ── 常量 ───────────────────────────────────────────────────── */
 const PAGE_SIZE = 20
 
+const columnHelper = createColumnHelper<ArchiveVolumeListVO>()
+
 /* ── 页面组件 ───────────────────────────────────────────────── */
 export default function DestroyApproveView() {
   const queryClient = useQueryClient()
@@ -171,7 +173,6 @@ export default function DestroyApproveView() {
   const isPending = approveMutation.isPending || rejectMutation.isPending
 
   /* ── 表格 ─────────────────────────────────────────────────── */
-  const columnHelper = createColumnHelper<ArchiveVolumeListVO>()
 
   const columns = useMemo(
     () => [

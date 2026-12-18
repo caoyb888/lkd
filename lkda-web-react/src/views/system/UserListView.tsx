@@ -152,6 +152,8 @@ const resetPwdSchema = z
 
 type ResetPwdFormData = z.infer<typeof resetPwdSchema>
 
+const columnHelper = createColumnHelper<UserListVO>()
+
 /* ── 页面组件 ───────────────────────────────────────────────── */
 export default function UserListView() {
   const queryClient = useQueryClient()
@@ -246,7 +248,6 @@ export default function UserListView() {
   })
 
   /* ── 表格 ─────────────────────────────────────────────────── */
-  const columnHelper = createColumnHelper<UserListVO>()
 
   const columns = useMemo(
     () => [
@@ -351,6 +352,7 @@ export default function UserListView() {
         },
       }),
     ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 列里的回调只用 navigate / setState / mutate 等稳定引用，不需要随渲染重建列
     []
   )
 

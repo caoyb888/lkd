@@ -91,6 +91,8 @@ interface ApproveQueueViewProps {
   emptyDesc: string
 }
 
+const columnHelper = createColumnHelper<ArchiveVolumeListVO>()
+
 /* ── 页面组件 ───────────────────────────────────────────────── */
 export default function ApproveQueueView({
   title,
@@ -198,7 +200,6 @@ export default function ApproveQueueView({
   }
 
   /* ── 表格 ─────────────────────────────────────────────────── */
-  const columnHelper = createColumnHelper<ArchiveVolumeListVO>()
 
   const columns = useMemo(
     () => [
@@ -285,6 +286,7 @@ export default function ApproveQueueView({
         },
       }),
     ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 列里的回调只用 navigate / setState / mutate 等稳定引用，不需要随渲染重建列
     []
   )
 

@@ -4,11 +4,13 @@
 #   build   构建后端 jar + 前端 dist
 #   push    构建并 rsync 到目标机
 #   local   在目标机上就位产物并重启服务
+#   release 在发布包（scripts/release.sh 生成）解压目录里执行：安装 app/ web/ 后同 local
 #
 # 用法:
 #   bash deploy/deploy.sh build
 #   bash deploy/deploy.sh push root@目标机
 #   sudo bash /opt/lingdong/deploy/deploy.sh local
+#   sudo bash deploy/deploy.sh release        # 在发布包解压目录中
 #
 # 可选环境变量:
 #   NPM_REGISTRY   npm 镜像，如 https://registry.npmmirror.com（国内网络推荐）
@@ -68,9 +70,23 @@ local_release() {
   echo "✓ 发布完成（回滚：archive.jar.prev / $WEB_DIR.prev）"
 }
 
+# 发布包：app/archive.jar + web/ → 就位到 .new，再走 local 流程
+from_package() {
+  [[ $EUID -eq 0 ]] || { echo "请用 sudo 运行 release 模式"; exit 1; }
+  [[ -f "$ROOT/app/archive.jar" && -d "$ROOT/web" ]] || { echo "✗ 当前目录不是发布包（缺 app/archive.jar 或 web/）"; exit 1; }
+  install -d "$APP_DIR"
+  cp -f "$ROOT/app/archive.jar" "$APP_DIR/archive.jar.new"
+  rm -rf "$WEB_DIR.new" && cp -a "$ROOT/web" "$WEB_DIR.new"
+  rm -rf "$APP_DIR/deploy" "$APP_DIR/sql"
+  cp -a "$ROOT/deploy" "$APP_DIR/deploy"
+  cp -a "$ROOT/sql" "$APP_DIR/sql"
+  local_release
+}
+
 case "${1:-}" in
   build)  build ;;
   push)   push "${2:-}" ;;
   local)  local_release ;;
-  *) echo "用法: deploy.sh [build | push user@host | local]"; exit 1 ;;
+  release) from_package ;;
+  *) echo "用法: deploy.sh [build | push user@host | local | release]"; exit 1 ;;
 esac
