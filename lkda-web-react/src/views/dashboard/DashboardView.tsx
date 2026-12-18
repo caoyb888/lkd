@@ -1,297 +1,247 @@
-import { useState } from 'react'
+import { useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Grid3x3, Plus, TrendingUp } from 'lucide-react'
+import { ChevronRight, FilePlus2, Search, Upload } from 'lucide-react'
 
 import { DashboardApi } from '@/api/dashboard'
-import { useCountUp } from '@/hooks/useCountUp'
-import type { DashboardOverviewVO, StatusDistribution, YearArchiveStat } from '@/types/vo'
+import { useAuthStore } from '@/stores/authStore'
+import { useNotifyStore } from '@/stores/notifyStore'
+import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
+import type { DashboardOverviewVO } from '@/types/vo'
 
-/* 岩层色阶 — 库藏剖面各分段配色 */
-const STRATA_TONES = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)', 'var(--s6)']
+interface TodoRow {
+  key: string
+  title: string
+  desc: string
+  path: string
+  /** undefined = 不显示数量，只是入口 */
+  count?: number
+  tone?: 'pending' | 'danger'
+}
 
-type KpiAccent = 'teal' | 'ore' | 'flux'
+const fmt = (n: number | undefined) => (n ?? 0).toLocaleString('zh-CN')
 
-/* ── KPI 卡片 ───────────────────────────────────────────────── */
-function Kpi({
-  label,
-  value,
-  unit,
-  delta,
-  trend,
-  accent,
-  index,
-}: {
-  label: string
-  value: number
-  unit: string
-  delta: string
-  trend: string
-  accent: KpiAccent
-  index: number
-}) {
-  const animated = useCountUp({ end: value, duration: 1400, delay: index * 90 })
+function statusCount(data: DashboardOverviewVO | undefined, status: number) {
+  return data?.statusDistribution.find((s) => s.status === status)?.count ?? 0
+}
+
+/* ── 待办行：整行可点，数量徽标在右侧 ───────────────────────── */
+function TodoItem({ row, onGo }: { row: TodoRow; onGo: (p: string) => void }) {
+  const has = (row.count ?? 0) > 0
   return (
-    <div className="panel kpi rise" style={{ animationDelay: `${index * 0.07}s` }}>
-      <div className={cn('kpi-edge', accent)} />
-      <div className="flex between center">
-        <span className="eyebrow">{label}</span>
-        <span className={cn('tag', accent)}>{delta}</span>
+    <button
+      type="button"
+      onClick={() => onGo(row.path)}
+      className="w-full flex items-center gap-3 px-4 min-h-[64px] py-3 text-left hover:bg-[#F9FAFB] active:bg-[var(--surface-2)] transition-colors"
+    >
+      <div className="flex-1 min-w-0">
+        <div className="text-[15px] font-medium text-[var(--text)]">{row.title}</div>
+        <div className="text-[13px] text-[var(--text-faint)] mt-0.5 truncate">{row.desc}</div>
       </div>
-      <div className="flex between" style={{ alignItems: 'flex-end', marginTop: 14 }}>
-        <div className="kpi-num mono tnum">
-          {animated.toLocaleString()}
-          <small>{unit}</small>
-        </div>
-        <span className="kpi-trend grotesk">{trend}</span>
-      </div>
-      <div className="kpi-spark">
-        <span style={{ width: `${40 + index * 18}%` }} />
-      </div>
-    </div>
+      {row.count !== undefined && (
+        <span
+          className={cn(
+            'min-w-[28px] h-6 px-2 rounded-tag text-[13px] font-semibold num inline-flex items-center justify-center',
+            !has && 'bg-[var(--surface-2)] text-[var(--text-faint)]',
+            has && row.tone === 'danger' && 'bg-red-50 text-red-800',
+            has && row.tone !== 'danger' && 'bg-amber-50 text-amber-800'
+          )}
+        >
+          {row.count}
+        </span>
+      )}
+      <ChevronRight size={18} className="text-[var(--text-faint)] flex-shrink-0" />
+    </button>
   )
 }
 
-/* ── 库藏剖面 — 岩芯式状态分布 ───────────────────────────────── */
-function CoreSample({ dist }: { dist: StatusDistribution[] }) {
-  const [hot, setHot] = useState<number | null>(null)
-  const total = dist.reduce((s, d) => s + d.count, 0)
-  return (
-    <div className="core">
-      <div className="core-ruler mono">
-        {['0', '25', '50', '75', '100%'].map((d, i) => (
-          <span key={d} style={{ top: `${i * 25}%` }}>
-            {d}
-          </span>
-        ))}
-      </div>
-      <div className="core-col">
-        {dist.map((c, i) => {
-          const pct = total > 0 ? (c.count / total) * 100 : 0
-          const on = hot === i
-          return (
-            <div
-              key={c.status}
-              className="core-band"
-              onMouseEnter={() => setHot(i)}
-              onMouseLeave={() => setHot(null)}
-              style={{
-                flexGrow: Math.max(c.count, 0.001),
-                background: STRATA_TONES[i % STRATA_TONES.length],
-                filter: on ? 'brightness(1.15)' : 'none',
-              }}
-            >
-              <span className="core-seam" />
-              <div className="core-info">
-                <span className="mono core-code">{String(c.status).padStart(2, '0')}</span>
-                <span className="core-name">{c.statusName}</span>
-              </div>
-              <div className="core-count mono tnum">
-                {c.count.toLocaleString()}
-                <small>{pct.toFixed(1)}%</small>
-              </div>
-            </div>
-          )
-        })}
-      </div>
-      <div className="core-read">
-        {hot === null ? (
-          <>
-            <span className="eyebrow">钻孔取样 · 状态分布</span>
-            <div className="mono tnum core-total">
-              {total.toLocaleString()}
-              <small>卷宗总量</small>
-            </div>
-          </>
-        ) : (
-          <>
-            <span className="eyebrow">取样段 · {dist[hot].statusName}</span>
-            <div className="core-total" style={{ fontSize: 26 }}>
-              {dist[hot].count.toLocaleString()} 卷
-            </div>
-            <p className="core-note">
-              占馆藏 {total > 0 ? ((dist[hot].count / total) * 100).toFixed(1) : '0'}%
-            </p>
-          </>
-        )}
-      </div>
-    </div>
-  )
-}
-
-/* ── 年度归档趋势 — 震波式面积曲线 ───────────────────────────── */
-function TrendChart({ data }: { data: YearArchiveStat[] }) {
-  const W = 720
-  const H = 220
-  const pad = 8
-  const n = data.length
-  if (n === 0) {
-    return (
-      <div className="trend">
-        <p className="core-note">暂无趋势数据</p>
-      </div>
-    )
-  }
-  const max = Math.max(...data.map((d) => d.count), 1) * 1.12
-  const x = (i: number) => (n === 1 ? W / 2 : pad + (i / (n - 1)) * (W - pad * 2))
-  const y = (v: number) => H - pad - (v / max) * (H - pad * 2 - 18)
-  const line = data
-    .map((d, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(d.count).toFixed(1)}`)
-    .join(' ')
-  const area = `${line} L${x(n - 1).toFixed(1)} ${H - pad} L${x(0).toFixed(1)} ${H - pad} Z`
-  return (
-    <div className="trend">
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="trend-svg sweep">
-        <defs>
-          <linearGradient id="strata-tg" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="var(--c-teal)" stopOpacity="0.32" />
-            <stop offset="1" stopColor="var(--c-teal)" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        {[0.25, 0.5, 0.75].map((g) => (
-          <line
-            key={g}
-            x1={pad}
-            x2={W - pad}
-            y1={pad + g * (H - pad * 2)}
-            y2={pad + g * (H - pad * 2)}
-            stroke="var(--line)"
-            strokeWidth="1"
-            strokeDasharray="2 5"
-          />
-        ))}
-        <path d={area} fill="url(#strata-tg)" />
-        <path d={line} fill="none" stroke="var(--c-teal)" strokeWidth="2.4" />
-        {data.map((d, i) => (
-          <circle
-            key={d.year}
-            cx={x(i)}
-            cy={y(d.count)}
-            r="2.6"
-            fill="var(--bg)"
-            stroke="var(--c-teal)"
-            strokeWidth="2"
-          />
-        ))}
-      </svg>
-      <div className="trend-x mono">
-        {data.map((d) => (
-          <span key={d.year}>{d.year}</span>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-/* ── 页面 ───────────────────────────────────────────────────── */
 export default function DashboardView() {
-  const { data, isLoading, error } = useQuery<DashboardOverviewVO>({
+  const navigate = useNavigate()
+  const { userInfo, isAdmin, isLeader } = useAuthStore()
+  const notify = useNotifyStore()
+  const refreshNotify = useNotifyStore((s) => s.refresh)
+
+  const { data, isLoading } = useQuery({
     queryKey: ['dashboard', 'overview'],
-    queryFn: () => DashboardApi.overview(),
-    staleTime: 60_000,
+    queryFn: DashboardApi.overview,
   })
 
-  const head = (
-    <div className="dash-head">
-      <div>
-        <span className="eyebrow">指挥中心 · COMMAND</span>
-        <h2 className="dash-title">馆藏总览</h2>
-      </div>
-      <div className="dash-head-r">
-        <span className="mono dash-clock">实时</span>
-        <button className="btn btn-ghost" type="button">
-          <Grid3x3 size={15} /> 视图
-        </button>
-        <button className="btn btn-primary" type="button">
-          <Plus size={15} /> 新增著录
-        </button>
-      </div>
-    </div>
+  useEffect(() => {
+    refreshNotify()
+  }, [refreshNotify])
+
+  const role = userInfo?.role
+  const isArchiveAdmin = role === 'archive_admin' || isLeader
+  const pendingReview = statusCount(data, 1)
+  const pendingConfirm = statusCount(data, 2)
+  const pendingBorrow = Math.max(0, (data?.pendingApproveCount ?? 0) - pendingReview - pendingConfirm)
+
+  /* 待办：按角色组合，数量来自后端统计，没有数量的只做入口 */
+  const todos: TodoRow[] = []
+  if (isArchiveAdmin) {
+    todos.push(
+      { key: 'review', title: '归档待审核', desc: '立卷人提交的案卷，核对后通过或退回', path: '/approve/review', count: pendingReview, tone: 'pending' },
+      { key: 'confirm', title: '归档待确认', desc: '审核通过的案卷，确认后正式归档', path: '/approve/confirm', count: pendingConfirm, tone: 'pending' },
+      { key: 'borrow', title: '借阅待审批', desc: '借阅申请，批准后档案出库', path: '/borrow/approve', count: pendingBorrow, tone: 'pending' }
+    )
+  }
+  if (isLeader) {
+    todos.push({ key: 'destroy', title: '销毁审批', desc: '到期档案的销毁申请', path: '/destroy/approve' })
+  }
+  todos.push(
+    { key: 'drafts', title: '我的待归档', desc: '草稿与被退回的案卷，补全后提交审核', path: '/volume/drafts' },
+    {
+      key: 'myborrow',
+      title: '我的借阅',
+      desc:
+        notify.overdueCount > 0
+          ? `有 ${notify.overdueCount} 份已逾期，请尽快归还`
+          : notify.myPendingBorrow > 0
+            ? `${notify.myPendingBorrow} 份申请等待审批`
+            : '借阅进度与归还',
+      path: '/borrow/my',
+      count: notify.overdueCount > 0 ? notify.overdueCount : notify.myPendingBorrow,
+      tone: notify.overdueCount > 0 ? 'danger' : 'pending',
+    }
   )
+  const todoTotal = todos.reduce((s, t) => s + (t.count ?? 0), 0)
 
-  if (isLoading) {
-    return (
-      <div className="strata dash-page">
-        {head}
-        <div className="kpi-row">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="dash-skeleton" style={{ height: 118 }} />
-          ))}
-        </div>
-        <div className="dash-grid">
-          <div className="dash-skeleton" style={{ height: 420 }} />
-          <div className="dash-skeleton" style={{ height: 420 }} />
-        </div>
-      </div>
-    )
-  }
-
-  if (error || !data) {
-    return (
-      <div className="strata dash-page">
-        {head}
-        <div className="panel dash-error">
-          <p>数据加载失败，请稍后重试</p>
-        </div>
-      </div>
-    )
-  }
-
-  const kpis: Array<{
-    label: string
-    value: number
-    unit: string
-    delta: string
-    trend: string
-    accent: KpiAccent
-  }> = [
-    { label: '馆藏卷宗', value: data.totalVolumeCount, unit: '卷', delta: '全宗', trend: '总量', accent: 'teal' },
-    { label: '已归档', value: data.archivedCount, unit: '卷', delta: '正式', trend: '可检索', accent: 'teal' },
-    { label: '当前借出', value: data.currentBorrowedCount, unit: '次', delta: '在借', trend: '流通中', accent: 'ore' },
-    { label: '待处理审批', value: data.pendingApproveCount, unit: '项', delta: '待办', trend: '需处理', accent: 'flux' },
+  const stats = [
+    { label: '馆藏案卷', value: data?.totalVolumeCount },
+    { label: '已归档', value: data?.archivedCount },
+    { label: '借阅中', value: data?.currentBorrowedCount },
+    ...(isAdmin ? [{ label: '待处理审批', value: data?.pendingApproveCount }] : []),
   ]
 
-  return (
-    <div className="strata dash-page">
-      {head}
+  const trend = data?.yearTrend ?? []
+  const trendMax = Math.max(1, ...trend.map((t) => t.count))
+  const dist = data?.statusDistribution ?? []
+  const distTotal = Math.max(1, dist.reduce((s, d) => s + d.count, 0))
 
-      <div className="kpi-row">
-        {kpis.map((k, i) => (
-          <Kpi key={k.label} {...k} index={i} />
+  const outlineBtn =
+    'h-9 px-3 rounded-btn border border-[var(--color-border-medium)] bg-[var(--surface)] text-sm text-[var(--text)] hover:bg-[var(--surface-2)] inline-flex items-center gap-1.5'
+
+  return (
+    <div className="space-y-4 md:space-y-6">
+      {/* 标题 */}
+      <div className="flex items-end justify-between gap-3">
+        <div>
+          <h1 className="text-xl md:text-2xl font-semibold">
+            待办
+            {todoTotal > 0 && <span className="ml-2 text-primary num">{todoTotal}</span>}
+          </h1>
+          <p className="text-[13px] text-[var(--text-faint)] mt-1">
+            {userInfo?.nickname ? `${userInfo.nickname}，` : ''}
+            {new Date().toLocaleDateString('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' })}
+          </p>
+        </div>
+        <div className="hidden md:flex gap-2">
+          <button type="button" onClick={() => navigate('/volume/list')} className={outlineBtn}>
+            <Search size={16} />
+            档案检索
+          </button>
+          {role === 'archive_admin' && (
+            <button type="button" onClick={() => navigate('/volume/import')} className={outlineBtn}>
+              <Upload size={16} />
+              Excel 导入
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => navigate('/volume/edit')}
+            className="h-9 px-3 rounded-btn bg-primary text-white text-sm hover:bg-primary-hover inline-flex items-center gap-1.5"
+          >
+            <FilePlus2 size={16} />
+            新建案卷
+          </button>
+        </div>
+      </div>
+
+      {/* 统计条：手机 2×2 / 3 列，电脑一行 */}
+      <div
+        className={cn(
+          'grid rounded-card border border-[var(--line)] bg-[var(--surface)] overflow-hidden gap-px bg-[var(--line)]',
+          stats.length === 4 ? 'grid-cols-2 md:grid-cols-4' : 'grid-cols-3'
+        )}
+      >
+        {stats.map((s) => (
+          <div key={s.label} className="bg-[var(--surface)] px-4 py-3.5 md:px-5 md:py-4">
+            <div className="text-[12px] md:text-[13px] text-[var(--text-faint)]">{s.label}</div>
+            {isLoading ? (
+              <Skeleton className="h-7 w-16 mt-1.5" />
+            ) : (
+              <div className="text-xl md:text-[26px] font-semibold text-[var(--text)] num mt-0.5">{fmt(s.value)}</div>
+            )}
+          </div>
         ))}
       </div>
 
-      <div className="dash-grid">
-        <section className="panel core-panel">
-          <div className="panel-h">
-            <div>
-              <span className="eyebrow">岩芯取样</span>
-              <h3>库藏剖面</h3>
-            </div>
-            <span className="tag teal">{data.statusDistribution.length} 状态</span>
+      <div className="grid gap-4 md:gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        {/* 待办列表 */}
+        <section className="rounded-card border border-[var(--line)] bg-[var(--surface)] overflow-hidden self-start">
+          <h2 className="px-4 pt-4 pb-2 text-[15px] font-semibold">需要处理</h2>
+          <div className="divide-y divide-[var(--line-soft)]">
+            {todos.map((row) => (
+              <TodoItem key={row.key} row={row} onGo={navigate} />
+            ))}
           </div>
-          <CoreSample dist={data.statusDistribution} />
         </section>
 
-        <section className="panel trend-panel">
-          <div className="panel-h">
-            <div>
-              <span className="eyebrow">逐年统计</span>
-              <h3>年度归档趋势</h3>
-            </div>
-            <div className="legend mono">
-              <span>
-                <i style={{ background: 'var(--c-teal)' }} />
-                归档数量
-              </span>
-            </div>
-          </div>
-          <TrendChart data={data.yearTrend} />
-          <div className="flex center" style={{ gap: 8, padding: '0 18px 18px', color: 'var(--text-faint)', fontSize: 12 }}>
-            <TrendingUp size={14} />
-            <span className="mono">按年度统计正式归档案卷数量</span>
-          </div>
-        </section>
+        <div className="space-y-4 md:space-y-6">
+          {/* 案卷状态分布 */}
+          <section className="rounded-card border border-[var(--line)] bg-[var(--surface)] p-4 md:p-5">
+            <h2 className="text-[15px] font-semibold">案卷状态</h2>
+            {isLoading ? (
+              <Skeleton className="h-24 mt-3" />
+            ) : (
+              <ul className="mt-3 space-y-3">
+                {dist.map((d) => (
+                  <li key={d.status}>
+                    <div className="flex justify-between text-[13px]">
+                      <span className="text-[var(--text-dim)]">{d.statusName}</span>
+                      <span className="text-[var(--text)] font-medium num">{fmt(d.count)}</span>
+                    </div>
+                    <div className="mt-1.5 h-1.5 rounded-full bg-[var(--surface-2)] overflow-hidden">
+                      <div
+                        className={cn('h-full rounded-full', d.status === 3 ? 'bg-primary' : 'bg-primary/40')}
+                        style={{ width: `${(d.count / distTotal) * 100}%` }}
+                      />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          {/* 近五年归档 */}
+          <section className="hidden md:block rounded-card border border-[var(--line)] bg-[var(--surface)] p-5">
+            <h2 className="text-[15px] font-semibold">近五年归档</h2>
+            <p className="text-[12px] text-[var(--text-faint)] mt-0.5">按年度统计已正式归档的案卷数</p>
+            {isLoading ? (
+              <Skeleton className="h-32 mt-4" />
+            ) : (
+              <div
+                className="mt-4 h-36 flex items-end gap-3"
+                role="img"
+                aria-label={trend.map((t) => `${t.year}年 ${t.count} 卷`).join('，')}
+              >
+                {trend.map((t) => (
+                  <div key={t.year} className="flex-1 h-full flex flex-col items-center justify-end gap-1.5">
+                    <div className="flex-1 w-full flex flex-col items-center justify-end gap-1">
+                      <span className="text-[12px] text-[var(--text)] font-medium num">{t.count}</span>
+                      <div
+                        className="w-full max-w-[36px] rounded-t-[4px] bg-primary"
+                        style={{ height: `${Math.max(2, (t.count / trendMax) * 80)}%` }}
+                      />
+                    </div>
+                    <span className="text-[12px] text-[var(--text-faint)] num">{t.year}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
       </div>
     </div>
   )

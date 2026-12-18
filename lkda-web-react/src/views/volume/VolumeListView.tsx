@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   useReactTable,
   getCoreRowModel,
@@ -13,15 +13,9 @@ import {
   SlidersHorizontal,
   MoreHorizontal,
   Upload,
-  Download,
-  Eye,
-  Edit3,
-  BookOpen,
-  LayoutList,
-  LayoutGrid,
+  X,
 } from 'lucide-react'
 
-import PageHeader from '@/components/PageHeader'
 import ViewModeToggle from '@/components/ViewModeToggle'
 import { useViewMode } from '@/hooks/useViewMode'
 import PullToRefresh from '@/components/PullToRefresh'
@@ -58,12 +52,6 @@ import {
   TableHead,
   TableCell,
 } from '@/components/ui/table'
-import {
-  Tooltip,
-  TooltipTrigger,
-  TooltipContent,
-  TooltipProvider,
-} from '@/components/ui/tooltip'
 import Pagination from '@/components/ui/pagination'
 import EmptyState from '@/components/EmptyState'
 import StatusTag from '@/components/StatusTag'
@@ -71,7 +59,7 @@ import { VolumeApi, type VolumeQueryDTO } from '@/api/volume'
 import { useAuthStore } from '@/stores/authStore'
 import { useDictStore } from '@/stores/dictStore'
 import type { ArchiveVolumeListVO } from '@/types/vo'
-import { cn } from '@/lib/utils'
+import VolumeQuickView from './components/VolumeQuickView'
 
 /* ── 常量 ───────────────────────────────────────────────────── */
 const PAGE_SIZE = 20
@@ -87,14 +75,6 @@ const STOCK_OPTIONS = [
   { label: '在库', value: '1' },
   { label: '借出', value: '0' },
 ]
-
-const SECURITY_CLASS: Record<string, string> = {
-  public: 'bg-green-500/15 text-green-300',
-  internal: 'bg-blue-500/15 text-blue-300',
-  secret: 'bg-yellow-500/15 text-yellow-300',
-  confidential: 'bg-orange-500/15 text-orange-300',
-  topsecret: 'bg-red-500/15 text-red-300',
-}
 
 /* ── 年度选项（2018 - 当前年）────────────────────────────────── */
 const currentYear = new Date().getFullYear()
@@ -117,10 +97,21 @@ export default function VolumeListView() {
   const dictStore = useDictStore()
   const isAdmin = authStore.isAdmin
 
-  const [query, setQuery] = useState<VolumeQueryDTO>({
+  const [searchParams] = useSearchParams()
+  const urlKeyword = searchParams.get('keyword') ?? ''
+  const [query, setQuery] = useState<VolumeQueryDTO>(() => ({
     current: 1,
     size: PAGE_SIZE,
-  })
+    keyword: urlKeyword || undefined,
+  }))
+  // 顶栏全局搜索在本页再次提交时，地址栏关键词变了 → 同步到检索条件
+  const [prevUrlKeyword, setPrevUrlKeyword] = useState(urlKeyword)
+  if (urlKeyword !== prevUrlKeyword) {
+    setPrevUrlKeyword(urlKeyword)
+    setQuery((prev) => ({ ...prev, keyword: urlKeyword || undefined, current: 1 }))
+  }
+  /* 电脑端速览抽屉 */
+  const [preview, setPreview] = useState<ArchiveVolumeListVO | null>(null)
   const [filterOpen, setFilterOpen] = useState(false)
   /* 视图模式（列表 / 卡片），记住用户上次的选择 */
   const [viewMode, setViewMode] = useViewMode('lkda_volume_view')
@@ -150,146 +141,52 @@ export default function VolumeListView() {
 
   const columns = useMemo(
     () => [
-      columnHelper.display({
-        id: 'seq',
-        header: '序号',
-        cell: ({ row }) => (
-          <span className="text-xs text-[var(--text-faint)] tabular-nums">
-            {(currentPage - 1) * PAGE_SIZE + row.index + 1}
-          </span>
-        ),
-      }),
       columnHelper.accessor('archiveNo', {
         header: '档号',
         cell: (info) => (
-          <span className="font-mono text-xs text-slate-body">
-            {info.getValue()}
-          </span>
+          <span className="num text-[13px] text-[var(--text-dim)] whitespace-nowrap">{info.getValue()}</span>
         ),
       }),
       columnHelper.accessor('volumeTitle', {
         header: '案卷题名',
         cell: (info) => (
-          <span className="font-medium text-slate-title max-w-[200px] truncate block">
+          <span className="font-medium text-[var(--text)] max-w-[360px] truncate block" title={info.getValue()}>
             {info.getValue()}
           </span>
         ),
       }),
       columnHelper.accessor('year', {
         header: '年度',
-        cell: (info) => (
-          <span className="whitespace-nowrap">{info.getValue()} 年</span>
-        ),
+        cell: (info) => <span className="num whitespace-nowrap">{info.getValue()}</span>,
       }),
       columnHelper.accessor('categoryL1Label', {
         header: '一级类目',
-        cell: (info) => (
-          <span className="whitespace-nowrap">{info.getValue() || '—'}</span>
-        ),
+        cell: (info) => <span className="whitespace-nowrap">{info.getValue() || '—'}</span>,
+      }),
+      columnHelper.accessor('retentionPeriodLabel', {
+        header: '保管期限',
+        cell: (info) => <span className="whitespace-nowrap">{info.getValue() || '—'}</span>,
       }),
       columnHelper.accessor('securityLevelLabel', {
         header: '密级',
+        cell: (info) => (
+          <span className="whitespace-nowrap">{info.getValue() || info.row.original.securityLevel || '—'}</span>
+        ),
+      }),
+      columnHelper.accessor('status', {
+        header: '状态',
         cell: (info) => {
-          const val = info.row.original.securityLevel
-          const label = info.getValue() || val || '—'
+          const vol = info.row.original
           return (
-            <span
-              className={cn(
-                'inline-flex items-center rounded-tag px-2 py-0.5 text-xs font-medium whitespace-nowrap',
-                SECURITY_CLASS[val] ?? 'bg-[var(--color-bg-soft)] text-slate-body'
-              )}
-            >
-              {label}
+            <span className="inline-flex gap-1.5 whitespace-nowrap">
+              <StatusTag type="archive" value={archiveStatusValue(vol)} />
+              {vol.status === 3 && vol.inStock === 0 && <StatusTag type="stock" value={0} />}
             </span>
           )
         },
       }),
-      columnHelper.accessor('retentionPeriodLabel', {
-        header: '保管期限',
-        cell: (info) => (
-          <span className="whitespace-nowrap">{info.getValue() || '—'}</span>
-        ),
-      }),
-      columnHelper.accessor('status', {
-        header: '归档状态',
-        cell: (info) => (
-          <span className="whitespace-nowrap">
-            <StatusTag
-              type="archive"
-              value={archiveStatusValue(info.row.original)}
-            />
-          </span>
-        ),
-      }),
-      columnHelper.accessor('inStock', {
-        header: '在库',
-        cell: (info) => (
-          <span className="whitespace-nowrap">
-            <StatusTag type="stock" value={info.getValue()} />
-          </span>
-        ),
-      }),
-      columnHelper.display({
-        id: 'actions',
-        header: '操作',
-        cell: ({ row }) => {
-          const vol = row.original
-          return (
-            <TooltipProvider delayDuration={300}>
-              <div className="flex items-center gap-0.5">
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7 text-primary hover:bg-primary/10"
-                      onClick={() => goDetail(vol)}
-                    >
-                      <Eye size={14} />
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>查看</TooltipContent>
-                </Tooltip>
-
-                {vol.status === 0 && (
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 text-primary hover:bg-primary/10"
-                        onClick={() => goEdit(vol)}
-                      >
-                        <Edit3 size={14} />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>编辑</TooltipContent>
-                  </Tooltip>
-                )}
-
-                {vol.status === 3 && vol.inStock === 1 && (
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 text-green-300 hover:bg-green-500/15"
-                        onClick={() => goBorrow(vol)}
-                      >
-                        <BookOpen size={14} />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>借阅</TooltipContent>
-                  </Tooltip>
-                )}
-              </div>
-            </TooltipProvider>
-          )
-        },
-      }),
     ],
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 列里的回调只用 navigate / setState / mutate 等稳定引用，不需要随渲染重建列
-    [currentPage]
+    []
   )
 
   const table = useReactTable({
@@ -315,14 +212,6 @@ export default function VolumeListView() {
     navigate(`/volume/detail/${vol.recordId}?year=${vol.year}`)
   }
 
-  function goEdit(vol: ArchiveVolumeListVO) {
-    navigate(`/volume/edit/${vol.recordId}?year=${vol.year}`)
-  }
-
-  function goBorrow(vol: ArchiveVolumeListVO) {
-    navigate(`/borrow/apply/${encodeURIComponent(vol.archiveNo)}`)
-  }
-
   function goNew() {
     navigate('/volume/edit')
   }
@@ -330,6 +219,34 @@ export default function VolumeListView() {
   function goImport() {
     navigate('/volume/import')
   }
+
+  /* ── 已选筛选条件（手机端以可移除的标签展示）────────────────── */
+  const activeChips: { key: string; label: string; clear: () => void }[] = []
+  if (query.year) activeChips.push({ key: 'year', label: `${query.year} 年`, clear: () => setQuery((p) => ({ ...p, year: undefined, current: 1 })) })
+  if (query.categoryL1)
+    activeChips.push({
+      key: 'l1',
+      label: categoryL1Options.find((o) => o.itemValue === query.categoryL1)?.itemLabel ?? query.categoryL1,
+      clear: () => setQuery((p) => ({ ...p, categoryL1: undefined, categoryL2: undefined, current: 1 })),
+    })
+  if (query.categoryL2)
+    activeChips.push({
+      key: 'l2',
+      label: categoryL2Options.find((o) => o.itemValue === query.categoryL2)?.itemLabel ?? query.categoryL2,
+      clear: () => setQuery((p) => ({ ...p, categoryL2: undefined, current: 1 })),
+    })
+  if (query.status !== undefined)
+    activeChips.push({
+      key: 'status',
+      label: STATUS_OPTIONS.find((o) => o.value === String(query.status))?.label ?? String(query.status),
+      clear: () => setQuery((p) => ({ ...p, status: undefined, current: 1 })),
+    })
+  if (query.inStock !== undefined)
+    activeChips.push({
+      key: 'stock',
+      label: STOCK_OPTIONS.find((o) => o.value === String(query.inStock))?.label ?? String(query.inStock),
+      clear: () => setQuery((p) => ({ ...p, inStock: undefined, current: 1 })),
+    })
 
   /* ── 筛选表单渲染（复用于电脑端和手机端 Drawer）────────────── */
   const filterForm = (
@@ -458,8 +375,7 @@ export default function VolumeListView() {
         </Select>
       </div>
 
-      <div className="md:w-[200px]">
-        <label className="mb-1.5 block text-sm font-medium text-slate-body md:hidden">关键词</label>
+      <div className="hidden md:block md:w-[200px]">
         <Input
           placeholder="题名 / 档号 / 主题词"
           value={query.keyword ?? ''}
@@ -474,26 +390,60 @@ export default function VolumeListView() {
 
   return (
     <div>
-      {/* ── 手机端标题行 ───────────────────────────────────────── */}
-      <PageHeader title={<span className="inline-flex items-center gap-2"><BookOpen size={20} className="text-primary-dark" />案卷目录</span>} className="md:hidden" />
-
-      {/* ── 电脑端：标题 + 操作按钮合并为一行 ──────────────────── */}
-      <div className="mb-3 hidden md:flex md:items-center md:justify-between">
-        <h2 className="inline-flex items-center gap-2 text-xl font-bold text-slate-title"><BookOpen size={20} className="text-primary-dark" />案卷目录</h2>
-        <div className="flex items-center gap-2">
-          <Button onClick={goNew}>
-            <Plus size={16} />
-            新建案卷
-          </Button>
+      {/* ── 标题行：手机端「档案库」+ 筛选 / 新建；电脑端标题 + 操作 ─────── */}
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h1 className="text-xl md:text-2xl font-semibold">
+          <span className="md:hidden">档案库</span>
+          <span className="hidden md:inline">案卷目录</span>
+        </h1>
+        <div className="flex items-center gap-1 md:hidden">
+          <button
+            type="button"
+            onClick={() => setFilterOpen(true)}
+            aria-label="筛选"
+            className="relative w-11 h-11 flex items-center justify-center rounded-btn text-[var(--text)] hover:bg-[var(--surface-2)]"
+          >
+            <SlidersHorizontal size={20} />
+            {activeChips.length > 0 && <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-primary" />}
+          </button>
+          {isAdmin && (
+            <Popover>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="更多"
+                  className="w-11 h-11 flex items-center justify-center rounded-btn text-[var(--text)] hover:bg-[var(--surface-2)]"
+                >
+                  <MoreHorizontal size={20} />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-40 p-1">
+                <Button variant="ghost" size="sm" className="w-full justify-start" onClick={goImport}>
+                  <Upload size={14} className="mr-2" />
+                  批量导入
+                </Button>
+              </PopoverContent>
+            </Popover>
+          )}
+          <button
+            type="button"
+            onClick={goNew}
+            aria-label="新建案卷"
+            className="w-11 h-11 flex items-center justify-center rounded-btn bg-primary text-white hover:bg-primary-hover"
+          >
+            <Plus size={20} />
+          </button>
+        </div>
+        <div className="hidden md:flex items-center gap-2">
           {isAdmin && (
             <Button variant="outline" onClick={goImport}>
               <Upload size={16} />
               批量导入
             </Button>
           )}
-          <Button variant="outline">
-            <Download size={16} />
-            导出列表
+          <Button onClick={goNew}>
+            <Plus size={16} />
+            新建案卷
           </Button>
           {/* 视图切换：列表 / 卡片（分段控件，状态会被记住）*/}
           <ViewModeToggle value={viewMode} onChange={setViewMode} className="ml-1" />
@@ -501,11 +451,9 @@ export default function VolumeListView() {
       </div>
 
       {/* ── 电脑端检索区（紧凑单行）────────────────────────────── */}
-      <div className="mb-3 hidden rounded-card border border-[var(--color-border-light)] bg-[var(--color-bg-main)] px-4 py-2.5 md:block">
+      <div className="mb-4 hidden rounded-card border border-[var(--line)] bg-[var(--surface)] px-4 py-3 md:block">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex-1 min-w-0">
-            {filterForm}
-          </div>
+          <div className="flex-1 min-w-0">{filterForm}</div>
           <div className="flex shrink-0 gap-2">
             <Button onClick={handleSearch}>
               <Search size={16} />
@@ -519,83 +467,45 @@ export default function VolumeListView() {
         </div>
       </div>
 
-      {/* ── 手机端检索栏 ───────────────────────────────────────── */}
-      <div className="mb-4 flex gap-2 md:hidden">
-        <Input
-          placeholder="案卷题名 / 档号 / 主题词"
-          value={query.keyword ?? ''}
-          onChange={(e) =>
-            setQuery((prev) => ({ ...prev, keyword: e.target.value, current: 1 }))
-          }
-          onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-          className="flex-1"
-        />
-        <Button variant="outline" onClick={() => setFilterOpen(true)}>
-          <SlidersHorizontal size={16} />
-          筛选
-        </Button>
-      </div>
-
-      {/* ── 手机端工具栏 ───────────────────────────────────────── */}
-      <div className="mb-4 flex items-center gap-2 md:hidden">
-        <Button onClick={goNew} size="sm">
-          <Plus size={16} />
-          新建
-        </Button>
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button variant="outline" size="sm">
-              <MoreHorizontal size={16} />
-              更多
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-44 p-2">
-            <div className="flex flex-col gap-1">
-              {isAdmin && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="justify-start"
-                  onClick={goImport}
-                >
-                  <Upload size={14} className="mr-2" />
-                  批量导入
-                </Button>
-              )}
-              <Button variant="ghost" size="sm" className="justify-start">
-                <Download size={14} className="mr-2" />
-                导出列表
-              </Button>
-              <div className="my-1 h-px bg-[var(--color-border-light)]" />
-              <Button
-                variant="ghost"
-                size="sm"
-                className="justify-start"
-                onClick={() => setViewMode('table')}
+      {/* ── 手机端检索栏 + 已选条件 ─────────────────────────────── */}
+      <div className="md:hidden mb-3 space-y-2">
+        <label className="flex items-center gap-2 h-11 px-3 rounded-btn border border-[var(--color-border-medium)] bg-[var(--surface)] text-[var(--text-faint)] focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20">
+          <Search size={18} aria-hidden="true" />
+          <input
+            type="search"
+            enterKeyHint="search"
+            placeholder="搜索题名、档号、主题词"
+            aria-label="搜索案卷"
+            value={query.keyword ?? ''}
+            onChange={(e) => setQuery((prev) => ({ ...prev, keyword: e.target.value, current: 1 }))}
+            onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+            className="flex-1 min-w-0 bg-transparent text-[15px] text-[var(--text)] placeholder:text-[var(--text-faint)] outline-none"
+          />
+        </label>
+        {activeChips.length > 0 && (
+          <div className="flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4">
+            {activeChips.map((c) => (
+              <button
+                key={c.key}
+                type="button"
+                onClick={c.clear}
+                className="flex-shrink-0 inline-flex items-center gap-1 h-8 pl-3 pr-2 rounded-tag bg-primary-soft text-primary text-[13px]"
+                aria-label={`移除条件：${c.label}`}
               >
-                <LayoutList size={14} className="mr-2" />
-                表格视图
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="justify-start"
-                onClick={() => setViewMode('card')}
-              >
-                <LayoutGrid size={14} className="mr-2" />
-                卡片视图
-              </Button>
-            </div>
-          </PopoverContent>
-        </Popover>
+                {c.label}
+                <X size={14} />
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* ── 内容区 ─────────────────────────────────────────────── */}
-      <div className="overflow-hidden rounded-card border border-[var(--color-border-light)] bg-[var(--color-bg-main)]">
+      <div className="md:overflow-hidden md:rounded-card md:border md:border-[var(--line)] md:bg-[var(--surface)]">
         {/* 统计栏 */}
-        <div className="flex items-center justify-between border-b border-[var(--color-border-light)] px-5 py-3">
-          <span className="text-sm text-slate-body">
-            共 <strong className="text-primary-dark">{list.total}</strong> 条记录
+        <div className="flex items-center justify-between md:border-b md:border-[var(--line)] px-1 pb-2 md:px-5 md:py-3">
+          <span className="text-[13px] text-[var(--text-faint)]">
+            共 <span className="text-[var(--text)] font-medium num">{list.total}</span> 卷
           </span>
         </div>
 
@@ -605,7 +515,7 @@ export default function VolumeListView() {
             {isLoading ? (
               <div className="space-y-3 p-8">
                 {Array.from({ length: 5 }).map((_, i) => (
-                  <div key={i} className="h-10 animate-pulse rounded bg-[var(--color-bg-soft)]" />
+                  <div key={i} className="h-10 animate-pulse rounded bg-[var(--surface-2)]" />
                 ))}
               </div>
             ) : records.length === 0 ? (
@@ -631,8 +541,10 @@ export default function VolumeListView() {
                   {table.getRowModel().rows.map((row) => (
                     <TableRow
                       key={row.id}
-                      className="cursor-pointer"
-                      onClick={() => goDetail(row.original)}
+                      data-quickview-row
+                      data-state={preview && preview.recordId === row.original.recordId && preview.year === row.original.year ? 'selected' : undefined}
+                      className="cursor-pointer data-[state=selected]:shadow-[inset_3px_0_0_rgb(var(--brand-rgb))]"
+                      onClick={() => setPreview(row.original)}
                     >
                       {row.getVisibleCells().map((cell) => (
                         <TableCell key={cell.id}>
@@ -652,171 +564,63 @@ export default function VolumeListView() {
           <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 p-4">
             {isLoading
               ? Array.from({ length: 8 }).map((_, i) => (
-                  <div key={i} className="h-48 animate-pulse rounded-card bg-[var(--color-bg-soft)]" />
+                  <div key={i} className="h-32 animate-pulse rounded-card bg-[var(--surface-2)]" />
                 ))
               : records.length === 0
                 ? <EmptyState description="暂无案卷数据，试试调整检索条件" />
                 : records.map((vol) => (
-                    <div
+                    <button
+                      type="button"
                       key={`${vol.recordId}-${vol.year}`}
-                      className="rounded-card border border-[var(--color-border-light)] bg-[var(--color-bg-main)] p-4 shadow-card cursor-pointer transition-all hover:border-primary hover:shadow-lg hover:-translate-y-0.5"
-                      onClick={() => goDetail(vol)}
+                      data-quickview-row
+                      className="text-left rounded-card border border-[var(--line)] bg-[var(--surface)] p-4 hover:border-[var(--color-border-medium)] transition-colors"
+                      onClick={() => setPreview(vol)}
                     >
-                      <div className="mb-3 flex items-start justify-between">
-                        <div className="min-w-0 flex-1">
-                          <div className="mb-1 font-mono text-xs text-[var(--text-faint)] break-all">
-                            {vol.archiveNo}
-                          </div>
-                          <div className="text-sm font-semibold text-slate-title line-clamp-2">
-                            {vol.volumeTitle}
-                          </div>
-                        </div>
-                      </div>
-                      <div className="mb-3 space-y-1.5 text-sm text-slate-body">
-                        <div className="flex justify-between">
-                          <span>年度</span>
-                          <span>{vol.year} 年</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>一级类目</span>
-                          <span>{vol.categoryL1Label || vol.categoryL1 || '—'}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>密级</span>
-                          <span>{vol.securityLevelLabel || vol.securityLevel || '—'}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>保管期限</span>
-                          <span>{vol.retentionPeriodLabel || vol.retentionPeriod || '—'}</span>
-                        </div>
-                      </div>
-                      <div className="flex items-center justify-between border-t border-[var(--color-border-light)] pt-3">
-                        <div className="flex gap-2">
+                      <div className="num text-[12px] text-[var(--text-faint)] break-all">{vol.archiveNo}</div>
+                      <div className="mt-1 text-[15px] font-medium text-[var(--text)] line-clamp-2 min-h-[2.75rem]">{vol.volumeTitle}</div>
+                      <div className="mt-3 flex items-center justify-between gap-2 text-[13px] text-[var(--text-faint)]">
+                        <span className="truncate">
+                          {vol.year} · {vol.retentionPeriodLabel || vol.retentionPeriod || '—'}
+                        </span>
+                        <span className="inline-flex gap-1.5">
                           <StatusTag type="archive" value={archiveStatusValue(vol)} />
-                          <StatusTag type="stock" value={vol.inStock} />
-                        </div>
-                        {vol.status === 3 && vol.inStock === 1 && (
-                          <Button
-                            variant="link"
-                            size="sm"
-                            className="h-7 px-1 text-green-300"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              goBorrow(vol)
-                            }}
-                          >
-                            <BookOpen size={13} className="mr-0.5" />
-                            借阅
-                          </Button>
-                        )}
+                          {vol.status === 3 && vol.inStock === 0 && <StatusTag type="stock" value={0} />}
+                        </span>
                       </div>
-                    </div>
+                    </button>
                   ))}
           </div>
         )}
 
         {/* 手机端卡片列表（始终卡片）：下拉刷新，滚动到底自动加载 */}
         {list.isMobile && (
-          <PullToRefresh onRefresh={list.refresh} className="p-3">
+          <PullToRefresh onRefresh={list.refresh}>
             {isLoading ? (
-              <div className="space-y-3">
-                {Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className="h-44 animate-pulse rounded-card bg-[var(--color-bg-soft)]" />
+              <div className="space-y-2">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <div key={i} className="h-[88px] animate-pulse rounded-card bg-[var(--surface-2)]" />
                 ))}
               </div>
             ) : records.length === 0 ? (
               <EmptyState description="暂无案卷数据，试试调整检索条件" />
             ) : (
-              <div className="space-y-3">
-                {records.map((vol, idx) => (
-                  <div
+              <div className="space-y-2">
+                {records.map((vol) => (
+                  <button
+                    type="button"
                     key={`${vol.recordId}-${vol.year}`}
-                    className="rounded-card border border-[var(--color-border-light)] bg-[var(--color-bg-main)] p-4 shadow-card active:scale-[0.99] transition-transform"
+                    className="w-full text-left rounded-card border border-[var(--line)] bg-[var(--surface)] px-4 py-3.5 active:bg-[var(--surface-2)] transition-colors"
                     onClick={() => goDetail(vol)}
                   >
-                    <div className="mb-2 flex items-start justify-between gap-2">
-                      <div className="min-w-0 flex-1">
-                        <div className="mb-0.5 flex items-center gap-2">
-                          <span className="inline-flex h-4 min-w-[1.25rem] items-center justify-center rounded bg-[var(--color-bg-soft)] px-1 text-[10px] font-medium tabular-nums text-[var(--text-faint)]">
-                            {idx + 1}
-                          </span>
-                          <span className="font-mono text-[11px] text-[var(--text-faint)] truncate">
-                            {vol.archiveNo}
-                          </span>
-                        </div>
-                        <div className="text-sm font-semibold text-slate-title line-clamp-2">
-                          {vol.volumeTitle}
-                        </div>
-                      </div>
-                      <StatusTag type="archive" value={archiveStatusValue(vol)} />
+                    <div className="text-[15px] font-medium leading-snug text-[var(--text)] line-clamp-2">{vol.volumeTitle}</div>
+                    <div className="mt-2 flex items-center justify-between gap-3">
+                      <span className="num text-[13px] text-[var(--text-faint)] truncate">{vol.archiveNo}</span>
+                      <span className="inline-flex gap-1.5 flex-shrink-0">
+                        <StatusTag type="archive" value={archiveStatusValue(vol)} />
+                        {vol.status === 3 && vol.inStock === 0 && <StatusTag type="stock" value={0} />}
+                      </span>
                     </div>
-
-                    <div className="mb-3 grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs text-slate-body">
-                      <div className="flex justify-between">
-                        <span className="text-[var(--text-faint)]">年度</span>
-                        <span>{vol.year} 年</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-[var(--text-faint)]">在库</span>
-                        <StatusTag type="stock" value={vol.inStock} />
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-[var(--text-faint)]">一级类目</span>
-                        <span className="truncate text-right">{vol.categoryL1Label || vol.categoryL1 || '—'}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-[var(--text-faint)]">密级</span>
-                        <span className="truncate text-right">{vol.securityLevelLabel || vol.securityLevel || '—'}</span>
-                      </div>
-                      <div className="flex justify-between col-span-2">
-                        <span className="text-[var(--text-faint)]">保管期限</span>
-                        <span>{vol.retentionPeriodLabel || vol.retentionPeriod || '—'}</span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2 border-t border-[var(--color-border-light)] pt-2.5">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="flex-1 h-8 text-xs"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          goDetail(vol)
-                        }}
-                      >
-                        <Eye size={13} className="mr-1" />
-                        查看
-                      </Button>
-                      {vol.status === 0 && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="flex-1 h-8 text-xs"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            goEdit(vol)
-                          }}
-                        >
-                          <Edit3 size={13} className="mr-1" />
-                          编辑
-                        </Button>
-                      )}
-                      {vol.status === 3 && vol.inStock === 1 && (
-                        <Button
-                          variant="primary"
-                          size="sm"
-                          className="flex-1 h-8 text-xs"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            goBorrow(vol)
-                          }}
-                        >
-                          <BookOpen size={13} className="mr-1" />
-                          借阅
-                        </Button>
-                      )}
-                    </div>
-                  </div>
+                  </button>
                 ))}
                 <LoadMoreSentinel hasMore={list.hasMore} loading={list.loadingMore} onLoadMore={list.loadMore} />
               </div>
@@ -826,7 +630,7 @@ export default function VolumeListView() {
 
         {/* 分页 */}
         {!list.isMobile && totalPages > 1 && (
-          <div className="border-t border-[var(--color-border-light)] px-5 py-4">
+          <div className="border-t border-[var(--line)] px-5 py-3">
             <Pagination
               current={currentPage}
               total={totalPages}
@@ -835,6 +639,12 @@ export default function VolumeListView() {
           </div>
         )}
       </div>
+
+      <VolumeQuickView
+        volume={preview}
+        statusValue={preview ? archiveStatusValue(preview) : undefined}
+        onClose={() => setPreview(null)}
+      />
 
       {/* ── 手机端筛选 Drawer ──────────────────────────────────── */}
       <Drawer open={filterOpen} onOpenChange={setFilterOpen}>

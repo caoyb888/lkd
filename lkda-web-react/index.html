@@ -5,23 +5,15 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <meta name="theme-color" content="#0EA5A4" />
+    <meta name="theme-color" content="#FFFFFF" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <!-- 添加到主屏幕后全屏打开（iOS Safari） -->
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="灵动档案" />
     <meta name="format-detection" content="telephone=no" />
     <title>灵动档案系统</title>
-    <script>
-      /* 双色方案：首屏前应用持久化主题，避免闪烁（默认 岩层/暗色） */
-      try {
-        var t = JSON.parse(localStorage.getItem('lkda_theme') || '{}');
-        if (t && t.state && t.state.theme === 'light')
-          document.documentElement.setAttribute('data-theme', 'light');
-      } catch (e) {}
-    </script>
   </head>
   <body>
     <div id="root"></div>

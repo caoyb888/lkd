@@ -10,7 +10,6 @@ import {
   Search,
   RefreshCw,
   SlidersHorizontal,
-  ScrollText,
   CalendarIcon,
   AlertTriangle,
 } from 'lucide-react'
@@ -71,9 +70,9 @@ const ACTION_OPTIONS = [
 ]
 
 const ACTION_STYLE: Record<string, { label: string; className: string }> = {
-  PASS: { label: '通过', className: 'bg-emerald-500/15 text-emerald-300' },
-  REJECT: { label: '驳回', className: 'bg-red-500/15 text-red-300' },
-  BACK: { label: '退回', className: 'bg-blue-500/15 text-blue-300' },
+  PASS: { label: '通过', className: 'bg-emerald-50 text-emerald-800' },
+  REJECT: { label: '驳回', className: 'bg-red-50 text-red-700' },
+  BACK: { label: '退回', className: 'bg-primary-soft text-primary' },
 }
 
 const BIZ_TYPE_LABEL: Record<number, string> = {
@@ -141,7 +140,7 @@ export default function AuditLogView() {
             <span
               className={cn(
                 'text-sm',
-                isDestroy ? 'text-red-300 font-semibold' : 'text-slate-title'
+                isDestroy ? 'text-red-700 font-semibold' : 'text-slate-title'
               )}
             >
               {BIZ_TYPE_LABEL[val] || val}
@@ -152,7 +151,7 @@ export default function AuditLogView() {
       columnHelper.accessor('targetArchiveNo', {
         header: '目标档号',
         cell: (info) => (
-          <span className="font-mono text-xs text-slate-body truncate max-w-[140px] block">
+          <span className="num text-xs text-slate-body truncate max-w-[140px] block">
             {info.getValue() || '—'}
           </span>
         ),
@@ -317,7 +316,7 @@ export default function AuditLogView() {
           </span>
           {dateRange?.from && (
             <span
-              className="text-xs text-[var(--text-faint)] hover:text-red-400"
+              className="text-xs text-[var(--text-faint)] hover:text-red-700"
               onClick={(e) => {
                 e.stopPropagation()
                 clearDateRange()
@@ -332,7 +331,7 @@ export default function AuditLogView() {
       <div>
         <label className="mb-1.5 block text-sm font-medium text-slate-body md:hidden">关键词</label>
         <Input
-          placeholder="档号 / 审批人"
+          placeholder="按档号搜索"
           value={query.keyword ?? ''}
           onChange={(e) =>
             setQuery((prev) => ({ ...prev, keyword: e.target.value, current: 1 }))
@@ -348,7 +347,6 @@ export default function AuditLogView() {
       <PageHeader
         title={
           <span className="flex items-center gap-2">
-            <ScrollText size={22} className="text-primary-dark" />
             审计日志
           </span>
         }
@@ -411,7 +409,7 @@ export default function AuditLogView() {
             </span>
             {dateRange?.from && (
               <span
-                className="ml-1 shrink-0 text-xs text-[var(--text-faint)] hover:text-red-400"
+                className="ml-1 shrink-0 text-xs text-[var(--text-faint)] hover:text-red-700"
                 onClick={(e) => { e.stopPropagation(); clearDateRange() }}
               >
                 清除
@@ -420,7 +418,7 @@ export default function AuditLogView() {
           </button>
 
           <Input
-            placeholder="档号 / 审批人"
+            placeholder="按档号搜索"
             className="w-44"
             value={query.keyword ?? ''}
             onChange={(e) =>
@@ -445,7 +443,7 @@ export default function AuditLogView() {
       {/* ── 手机端检索栏 ───────────────────────────────────────── */}
       <div className="mb-4 flex gap-2 md:hidden">
         <Input
-          placeholder="档号 / 审批人"
+          placeholder="按档号搜索"
           value={query.keyword ?? ''}
           onChange={(e) =>
             setQuery((prev) => ({ ...prev, keyword: e.target.value, current: 1 }))
@@ -506,7 +504,7 @@ export default function AuditLogView() {
                     <TableRow
                       key={row.id}
                       className={cn(
-                        destroyRow && 'bg-red-500/10 hover:bg-red-500/15'
+                        destroyRow && 'bg-red-50 hover:bg-red-50'
                       )}
                     >
                       {row.getVisibleCells().map((cell) => (
@@ -542,7 +540,7 @@ export default function AuditLogView() {
                       className={cn(
                         'rounded-card border p-4 shadow-card active:scale-[0.99] transition-transform',
                         destroyCard
-                          ? 'border-red-500/30 bg-red-500/15'
+                          ? 'border-red-200 bg-red-50'
                           : 'border-[var(--color-border-light)] bg-[var(--color-bg-main)]'
                       )}
                     >
@@ -550,12 +548,12 @@ export default function AuditLogView() {
                       <div className="mb-2 flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                           {destroyCard && (
-                            <AlertTriangle size={14} className="text-red-300" />
+                            <AlertTriangle size={14} className="text-red-700" />
                           )}
                           <span
                             className={cn(
                               'text-sm font-semibold',
-                              destroyCard ? 'text-red-300' : 'text-slate-title'
+                              destroyCard ? 'text-red-700' : 'text-slate-title'
                             )}
                           >
                             {BIZ_TYPE_LABEL[log.businessType] || log.businessType}
@@ -572,7 +570,7 @@ export default function AuditLogView() {
                       </div>
 
                       {/* 档号 */}
-                      <div className="mb-2 font-mono text-[11px] text-[var(--text-faint)] truncate">
+                      <div className="mb-2 num text-[11px] text-[var(--text-faint)] truncate">
                         {log.targetArchiveNo || '—'}
                       </div>
 
@@ -593,7 +591,7 @@ export default function AuditLogView() {
                         <div
                           className={cn(
                             'rounded-lg p-3 text-sm leading-relaxed',
-                            destroyCard ? 'bg-red-500/15 text-red-300' : 'bg-[var(--color-bg-soft)] text-slate-body'
+                            destroyCard ? 'bg-red-50 text-red-700' : 'bg-[var(--color-bg-soft)] text-slate-body'
                           )}
                         >
                           <span className="mb-1 block text-[10px] font-medium text-[var(--text-faint)]">
@@ -687,7 +685,7 @@ export default function AuditLogView() {
                   range_start: 'bg-primary text-white hover:bg-primary hover:text-white',
                   range_end: 'bg-primary text-white hover:bg-primary hover:text-white',
                   range_middle: 'bg-primary/20 text-primary-dark',
-                  today: 'bg-accent/10 text-accent',
+                  today: 'bg-primary-soft text-primary',
                   outside: 'text-[var(--text-faint)] opacity-50',
                   disabled: 'text-[var(--text-faint)] opacity-50',
                 }}

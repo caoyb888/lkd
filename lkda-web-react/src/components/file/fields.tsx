@@ -96,12 +96,12 @@ export function FieldLabel({
   return (
     <label className="mb-1.5 block text-sm font-medium text-slate-body">
       {children}
-      {required && <span className="ml-0.5 text-red-400">*</span>}
+      {required && <span className="ml-0.5 text-red-700">*</span>}
     </label>
   )
 }
 
 export function ErrorText({ message }: { message?: string }) {
   if (!message) return null
-  return <p className="mt-1 text-xs text-red-400">{message}</p>
+  return <p className="mt-1 text-xs text-red-700">{message}</p>
 }

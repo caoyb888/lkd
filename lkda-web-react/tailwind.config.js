@@ -1,45 +1,67 @@
 import animate from 'tailwindcss-animate'
 
+/**
+ * 灵动档案 · 静谧深靛（Calm Archive）
+ * 颜色全部指向 src/index.css 的 CSS 变量；换客户皮肤只改那里的 --brand*。
+ * 状态色直接用 Tailwind 默认色板（与设计稿色值一致）：
+ *   已归档/通过  bg-emerald-50 text-emerald-800
+ *   审批中/待办  bg-amber-50   text-amber-800
+ *   逾期/预警    bg-red-50     text-red-800
+ *   草稿/已销毁  bg-gray-100   text-gray-600
+ *   借阅中      bg-primary-soft text-primary
+ */
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
-  darkMode: 'class',
   theme: {
     extend: {
       colors: {
-        // 灵动智档 · 岩层 (STRATA) — brand teal as the single accent
         primary: {
-          DEFAULT: 'oklch(0.74 0.122 182 / <alpha-value>)',
-          light: 'oklch(0.82 0.10 182 / <alpha-value>)',
-          dark: 'oklch(0.62 0.12 182 / <alpha-value>)',
+          DEFAULT: 'rgb(var(--brand-rgb) / <alpha-value>)',
+          hover: 'rgb(var(--brand-hover-rgb) / <alpha-value>)',
+          // 旧类名：light 曾用作“浅一点的主色文字”，dark 用作“深一点的主色”
+          light: 'rgb(var(--brand-hover-rgb) / <alpha-value>)',
+          dark: 'rgb(var(--brand-strong-rgb) / <alpha-value>)',
+          soft: 'var(--brand-soft)',
         },
-        accent: 'oklch(0.74 0.122 64 / <alpha-value>)', // ore / copper
-        // 自适应 token（暗色值与原硬编码一致），随主题切换；全站无透明度修饰符
+        canvas: 'var(--bg)',
+        surface: 'var(--surface)',
+        line: 'var(--line)',
         background: {
           main: 'var(--surface)',
           aside: 'var(--surface)',
           soft: 'var(--surface-2)',
         },
-        // merges into Tailwind's built-in slate scale (50..950 stay available)
-        // 指向自适应 token —— 正文/标题在 岩层(暗)/本色(亮) 两套主题下都清晰
-        // (--text / --text-dim 的暗色值与原硬编码一致，故暗色主题外观不变；
-        //  这两个工具类全站均无透明度修饰符，去掉 <alpha-value> 安全)
+        // 合并进 Tailwind 的 slate 色阶（50..950 仍可用）
         slate: {
           title: 'var(--text)',
           body: 'var(--text-dim)',
+          faint: 'var(--text-faint)',
         },
       },
       fontFamily: {
-        serif: ['"Noto Serif SC"', '"Noto Sans SC"', 'serif'],
-        mono: ['"Space Mono"', '"Space Grotesk"', 'monospace'],
+        sans: [
+          'Inter',
+          '-apple-system',
+          'BlinkMacSystemFont',
+          '"PingFang SC"',
+          '"HarmonyOS Sans SC"',
+          '"Microsoft YaHei"',
+          '"Noto Sans SC"',
+          'sans-serif',
+        ],
       },
       borderRadius: {
-        card: '10px',
-        btn: '4px',
+        card: '12px',
+        btn: '8px',
+        control: '8px',
         tag: '999px',
       },
       boxShadow: {
-        card: '0 1px 0 oklch(1 0 0 / 0.04) inset, 0 18px 40px -24px oklch(0 0 0 / 0.8)',
+        card: 'none',
+        subtle: '0 1px 2px 0 rgba(16, 24, 40, 0.04)',
+        drawer: '-4px 0 24px -4px rgba(16, 24, 40, 0.08)',
+        pop: '0 8px 24px -6px rgba(16, 24, 40, 0.12)',
       },
     },
   },

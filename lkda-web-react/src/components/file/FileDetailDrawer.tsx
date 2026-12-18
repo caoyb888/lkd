@@ -67,7 +67,7 @@ export default function FileDetailDrawer({ open, onOpenChange, target }: FileDet
           ) : (
             <div className="space-y-5">
               <div>
-                <div className="font-mono text-xs font-semibold text-primary-dark">
+                <div className="num text-xs font-semibold text-primary-dark">
                   {d.archiveNo} · 第 {d.seqNo} 件
                 </div>
                 <div className="mt-1 text-base font-semibold text-slate-title">{d.fileTitle}</div>

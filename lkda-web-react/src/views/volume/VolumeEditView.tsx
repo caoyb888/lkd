@@ -52,9 +52,9 @@ const YEAR_OPTIONS = Array.from(
 
 const STATUS_TAG: Record<number, { text: string; className: string }> = {
   0: { text: '草稿', className: 'bg-[var(--color-bg-soft)] text-slate-body' },
-  1: { text: '待审核', className: 'bg-yellow-500/15 text-yellow-300' },
-  2: { text: '待确认', className: 'bg-blue-500/15 text-blue-300' },
-  3: { text: '已归档', className: 'bg-emerald-500/15 text-emerald-300' },
+  1: { text: '待审核', className: 'bg-amber-50 text-amber-800' },
+  2: { text: '待确认', className: 'bg-primary-soft text-primary' },
+  3: { text: '已归档', className: 'bg-emerald-50 text-emerald-800' },
 }
 
 /* ── Zod 校验 ───────────────────────────────────────────────── */
@@ -118,7 +118,7 @@ function FormSection({
 
   const heading = (
     <div className="flex items-center gap-2">
-      <div className="h-4 w-1 rounded-full bg-gradient-to-b from-primary to-primary-dark" />
+      <div className="h-4 w-1 rounded-full bg-primary" />
       <CardTitle className="text-base">{title}</CardTitle>
       {subtitle && <span className="text-xs text-[var(--text-faint)]">{subtitle}</span>}
       {hidden && collapsedHint && (
@@ -657,7 +657,7 @@ export default function VolumeEditView() {
               className={cn(
                 'flex flex-1 items-center gap-2.5 rounded-[10px] border px-4 py-3 transition-all',
                 archiveNoPreview
-                  ? 'border-primary bg-gradient-to-r from-[var(--color-bg-soft)] to-[var(--color-bg-lighter)]'
+                  ? 'border-primary bg-[var(--surface-2)]'
                   : 'border-dashed border-[var(--color-border-medium)] bg-[var(--color-bg-lighter)]'
               )}
             >
@@ -671,7 +671,7 @@ export default function VolumeEditView() {
               ) : archiveNoPreview ? (
                 <>
                   <FileCheck size={18} className="text-primary" />
-                  <span className="font-mono text-lg font-bold tracking-wide text-primary-dark">
+                  <span className="num text-lg font-bold text-primary-dark">
                     {archiveNoPreview}
                   </span>
                 </>
@@ -1029,7 +1029,7 @@ export default function VolumeEditView() {
               <Button
                 loading={submitMutation.isPending}
                 onClick={onSubmitForReview}
-                className="whitespace-nowrap bg-gradient-to-r from-primary to-primary-dark hover:opacity-90 max-md:flex-1 max-md:px-2"
+                className="whitespace-nowrap  max-md:flex-1 max-md:px-2"
               >
                 提交审核
                 <ArrowRight size={16} className="ml-1.5 max-[374px]:hidden" />

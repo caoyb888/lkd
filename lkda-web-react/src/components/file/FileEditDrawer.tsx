@@ -200,7 +200,7 @@ export default function FileEditDrawer({
           >
             <div>
               <FieldLabel>关联案卷</FieldLabel>
-              <Input value={volume.archiveNo} disabled className="font-mono" />
+              <Input value={volume.archiveNo} disabled className="num" />
             </div>
 
             <div className="grid grid-cols-2 gap-3">

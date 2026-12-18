@@ -25,9 +25,9 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
           {
             'bg-[var(--color-bg-soft)] text-[var(--color-slate-title)] border-[var(--color-border-light)]':
               variant === 'default',
-            'bg-emerald-500/10 text-emerald-300 border-emerald-500/30': variant === 'success',
-            'bg-amber-500/10 text-amber-300 border-amber-500/30': variant === 'warning',
-            'bg-red-500/10 text-red-300 border-red-500/30': variant === 'destructive',
+            'bg-emerald-50 text-emerald-800 border-emerald-500/30': variant === 'success',
+            'bg-amber-50 text-amber-800 border-amber-500/30': variant === 'warning',
+            'bg-red-50 text-red-700 border-red-200': variant === 'destructive',
           },
           className
         )}

@@ -18,7 +18,6 @@ import {
   CalendarDays,
   Hash,
   BookOpen,
-  FileUp,
 } from 'lucide-react'
 
 import PageHeader from '@/components/PageHeader'
@@ -59,18 +58,18 @@ const TEMPLATE_FIELDS = [
 
 const TIPS = [
   {
-    icon: <Hash size={15} className="text-blue-400" />,
-    bg: 'bg-blue-500/15',
+    icon: <Hash size={15} className="text-primary" />,
+    bg: 'bg-primary-soft',
     text: '第 1 行为表头，数据从第 2 行开始填写',
   },
   {
-    icon: <BookOpen size={15} className="text-amber-400" />,
-    bg: 'bg-amber-500/15',
+    icon: <BookOpen size={15} className="text-amber-800" />,
+    bg: 'bg-amber-50',
     text: '字典字段须填写实际值（如 internal），而非中文标签',
   },
   {
-    icon: <CalendarDays size={15} className="text-emerald-400" />,
-    bg: 'bg-emerald-500/15',
+    icon: <CalendarDays size={15} className="text-emerald-800" />,
+    bg: 'bg-emerald-50',
     text: '日期格式统一为 YYYY-MM-DD',
   },
   {
@@ -293,7 +292,7 @@ export default function VolumeImportView() {
           {/* 左列：下载操作 */}
           <div className="space-y-4">
             <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed border-[var(--color-border-medium)] bg-[var(--color-bg-lighter)] px-6 py-8 text-center">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-soft">
                 <FileSpreadsheet size={28} className="text-primary" />
               </div>
               <div>
@@ -319,7 +318,7 @@ export default function VolumeImportView() {
           <div className="rounded-xl border border-[var(--color-border-light)] bg-[var(--color-bg-main)] shadow-card">
             <div className="border-b border-[var(--color-border-light)] px-4 py-3">
               <p className="text-sm font-semibold text-slate-title">模板字段说明</p>
-              <p className="mt-0.5 text-xs text-[var(--text-faint)]">共 {TEMPLATE_FIELDS.length} 个字段，带 <span className="text-red-400">*</span> 为必填</p>
+              <p className="mt-0.5 text-xs text-[var(--text-faint)]">共 {TEMPLATE_FIELDS.length} 个字段，带 <span className="text-red-700">*</span> 为必填</p>
             </div>
             <div className="divide-y divide-[var(--color-border-light)]">
               {TEMPLATE_FIELDS.map((f) => (
@@ -331,7 +330,7 @@ export default function VolumeImportView() {
                     <span className="text-sm text-slate-title">{f.label}</span>
                   </div>
                   {f.required ? (
-                    <span className="text-xs font-medium text-red-400">必填</span>
+                    <span className="text-xs font-medium text-red-700">必填</span>
                   ) : (
                     <span className="text-xs text-[var(--text-faint)]">可选</span>
                   )}
@@ -356,7 +355,7 @@ export default function VolumeImportView() {
               isDragging
                 ? 'border-primary bg-[var(--color-bg-soft)]'
                 : selectedFile
-                  ? 'border-primary border-solid bg-gradient-to-br from-[var(--color-bg-soft)] to-[var(--color-bg-lighter)]'
+                  ? 'border-primary border-solid bg-[var(--surface-2)]'
                   : 'border-[var(--color-border-medium)] bg-[var(--color-bg-lighter)] hover:border-primary hover:bg-[var(--color-bg-soft)]',
               !selectedFile && 'cursor-pointer'
             )}
@@ -371,7 +370,7 @@ export default function VolumeImportView() {
 
             {!selectedFile ? (
               <div className="flex flex-col items-center gap-3">
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-soft">
                   <Upload size={28} className="text-primary" />
                 </div>
                 <p className="text-base font-semibold text-slate-title">
@@ -384,7 +383,7 @@ export default function VolumeImportView() {
               </div>
             ) : (
               <div className="flex w-full items-center gap-4">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary/20 to-primary/5">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary-soft">
                   <FileSpreadsheet size={24} className="text-primary" />
                 </div>
                 <div className="min-w-0 flex-1 text-left">
@@ -398,7 +397,7 @@ export default function VolumeImportView() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-8 w-8 shrink-0 text-[var(--text-faint)] hover:text-red-400"
+                  className="h-8 w-8 shrink-0 text-[var(--text-faint)] hover:text-red-700"
                   onClick={(e) => {
                     e.stopPropagation()
                     clearFile()
@@ -430,13 +429,13 @@ export default function VolumeImportView() {
               <p className="text-xs text-[var(--text-faint)]">读取总数</p>
               <p className="text-3xl font-bold text-slate-title">{importResult.totalCount}</p>
             </div>
-            <div className="flex flex-col items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/15 py-5 shadow-card">
-              <p className="text-xs text-emerald-300">成功导入</p>
-              <p className="text-3xl font-bold text-emerald-300">{importResult.successCount}</p>
+            <div className="flex flex-col items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-50 py-5 shadow-card">
+              <p className="text-xs text-emerald-800">成功导入</p>
+              <p className="text-3xl font-bold text-emerald-800">{importResult.successCount}</p>
             </div>
-            <div className="flex flex-col items-center gap-1.5 rounded-xl border border-red-500/30 bg-red-500/15 py-5 shadow-card">
-              <p className="text-xs text-red-400">失败记录</p>
-              <p className="text-3xl font-bold text-red-400">
+            <div className="flex flex-col items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 py-5 shadow-card">
+              <p className="text-xs text-red-700">失败记录</p>
+              <p className="text-3xl font-bold text-red-700">
                 {importResult.errorList?.length ?? 0}
               </p>
             </div>
@@ -444,8 +443,8 @@ export default function VolumeImportView() {
 
           {/* 结果摘要 */}
           <div className="flex items-center gap-3 rounded-xl border border-[var(--color-border-light)] bg-[var(--color-bg-main)] px-4 py-3 shadow-card">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-500/15">
-              <CheckCircle2 size={22} className="text-emerald-400" />
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-50">
+              <CheckCircle2 size={22} className="text-emerald-800" />
             </div>
             <div>
               <p className="text-sm font-semibold text-slate-title">导入完成</p>
@@ -459,7 +458,7 @@ export default function VolumeImportView() {
           {importResult.errorList && importResult.errorList.length > 0 && (
             <div className="rounded-xl border border-[var(--color-border-light)] bg-[var(--color-bg-main)] shadow-card">
               <div className="flex items-center gap-2 border-b border-[var(--color-border-light)] px-4 py-3">
-                <AlertCircle size={15} className="text-red-400" />
+                <AlertCircle size={15} className="text-red-700" />
                 <div>
                   <p className="text-sm font-semibold text-slate-title">错误明细</p>
                   <p className="text-xs text-slate-body">
@@ -480,7 +479,7 @@ export default function VolumeImportView() {
                     {importResult.errorList.map((err, idx) => (
                       <TableRow key={idx}>
                         <TableCell className="text-center">
-                          <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-red-500/15 text-xs font-bold text-red-300">
+                          <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-red-50 text-xs font-bold text-red-700">
                             {err.row}
                           </span>
                         </TableCell>
@@ -489,7 +488,7 @@ export default function VolumeImportView() {
                             {err.column}
                           </code>
                         </TableCell>
-                        <TableCell className="text-sm text-red-300">
+                        <TableCell className="text-sm text-red-700">
                           {err.message}
                         </TableCell>
                       </TableRow>
@@ -561,7 +560,6 @@ export default function VolumeImportView() {
       <PageHeader
         title={
           <span className="inline-flex items-center gap-2">
-            <FileUp size={20} className="text-primary-dark" />
             Excel 批量导入
           </span>
         }

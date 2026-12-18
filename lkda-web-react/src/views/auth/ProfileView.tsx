@@ -42,10 +42,10 @@ export default function ProfileView() {
       {/* Hero Card */}
       <div
         className={cn(
-          'flex items-center gap-6 p-6 md:p-7 rounded-card border border-[var(--color-border-light)] bg-gradient-to-br from-[var(--color-bg-soft)] to-[var(--color-bg-lighter)] shadow-card'
+          'flex items-center gap-6 p-6 md:p-7 rounded-card border border-[var(--color-border-light)] bg-[var(--surface-2)] shadow-card'
         )}
       >
-        <div className="p-[3px] rounded-full bg-gradient-to-br from-primary to-primary-dark flex-shrink-0">
+        <div className="p-[3px] rounded-full bg-primary flex-shrink-0">
           <div className="w-[72px] h-[72px] md:w-[76px] md:h-[76px] rounded-full bg-[var(--color-bg-main)] flex items-center justify-center text-primary-dark text-[28px] md:text-[32px] font-bold">
             {avatarLetter}
           </div>
@@ -77,11 +77,11 @@ export default function ProfileView() {
                     'flex items-center gap-3.5 p-3.5 rounded-btn bg-[var(--color-bg-lighter)] border border-transparent hover:border-[var(--color-border-medium)] transition-colors'
                   )}
                 >
-                  <div className="w-9 h-9 rounded-[10px] bg-gradient-to-br from-[var(--color-bg-lighter)] to-[var(--color-border-light)] flex items-center justify-center flex-shrink-0">
+                  <div className="w-9 h-9 rounded-[10px] bg-[var(--surface-2)] flex items-center justify-center flex-shrink-0">
                     <Icon size={16} className="text-primary-dark" />
                   </div>
                   <div className="flex flex-col min-w-0">
-                    <span className="text-[11px] text-slate-body tracking-wide">
+                    <span className="text-[11px] text-slate-body ">
                       {item.label}
                     </span>
                     <span className="text-sm font-medium text-[var(--color-slate-title)] truncate">

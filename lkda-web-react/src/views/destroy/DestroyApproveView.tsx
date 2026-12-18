@@ -14,7 +14,6 @@ import {
   XCircle,
   AlertTriangle,
   ShieldAlert,
-  Gavel,
 } from 'lucide-react'
 
 import PageHeader from '@/components/PageHeader'
@@ -179,7 +178,7 @@ export default function DestroyApproveView() {
       columnHelper.accessor('archiveNo', {
         header: '档号',
         cell: (info) => (
-          <span className="font-mono text-xs text-slate-body">{info.getValue()}</span>
+          <span className="num text-xs text-slate-body">{info.getValue()}</span>
         ),
       }),
       columnHelper.accessor('volumeTitle', {
@@ -223,7 +222,7 @@ export default function DestroyApproveView() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-7 w-7 text-red-300 hover:bg-red-500/15"
+                      className="h-7 w-7 text-red-700 hover:bg-red-50"
                       onClick={() => openConfirm(vol, 'approve')}
                     >
                       <CheckCircle2 size={14} />
@@ -299,13 +298,13 @@ export default function DestroyApproveView() {
           <div
             className={cn(
               'rounded-card border p-4',
-              isApprove ? 'border-red-500/30 bg-red-500/15' : 'border-orange-500/30 bg-orange-500/15'
+              isApprove ? 'border-red-200 bg-red-50' : 'border-amber-200 bg-amber-50'
             )}
           >
             <div
               className={cn(
                 'mb-2 flex items-center gap-2',
-                isApprove ? 'text-red-300' : 'text-orange-300'
+                isApprove ? 'text-red-700' : 'text-amber-800'
               )}
             >
               {isApprove ? <AlertTriangle size={18} /> : <ShieldAlert size={18} />}
@@ -314,7 +313,7 @@ export default function DestroyApproveView() {
               </span>
             </div>
             <div className="space-y-1 text-sm text-slate-body">
-              <div className="font-mono text-xs text-primary-dark">{selected.archiveNo}</div>
+              <div className="num text-xs text-primary-dark">{selected.archiveNo}</div>
               <div className="font-medium text-slate-title">{selected.volumeTitle}</div>
             </div>
           </div>
@@ -336,7 +335,7 @@ export default function DestroyApproveView() {
                 }
               />
               {confirmInput && confirmInput.trim() !== '确认销毁' && (
-                <p className="mt-1 text-xs text-red-400">输入不正确，请输入"确认销毁"</p>
+                <p className="mt-1 text-xs text-red-700">输入不正确，请输入"确认销毁"</p>
               )}
             </div>
           )}
@@ -366,8 +365,7 @@ export default function DestroyApproveView() {
       {/* ── 电脑端：标题 + 检索区合并 ──────────────────────────── */}
       <div className="mb-3 hidden md:block">
         <div className="mb-2 flex items-center gap-2">
-          <Gavel size={20} className="text-red-300" />
-          <h2 className="text-xl font-bold text-slate-title">销毁审批</h2>
+          <h2 className="text-xl md:text-2xl font-semibold text-slate-title">销毁审批</h2>
           <ViewModeToggle value={viewMode} onChange={setViewMode} className="ml-auto" />
         </div>
         <div className="rounded-card border border-[var(--color-border-light)] bg-[var(--color-bg-main)] px-4 py-2.5">
@@ -389,7 +387,7 @@ export default function DestroyApproveView() {
 
       {/* ── 手机端标题 ─────────────────────────────────────────── */}
       <PageHeader
-        title={<span className="flex items-center gap-2"><Gavel size={22} className="text-red-300" />销毁审批</span>}
+        title={<span className="flex items-center gap-2">销毁审批</span>}
         className="md:hidden"
       />
 
@@ -480,7 +478,7 @@ export default function DestroyApproveView() {
                   >
                     <div className="mb-2 flex items-start justify-between gap-2">
                       <div className="min-w-0 flex-1">
-                        <div className="mb-0.5 font-mono text-[11px] text-[var(--text-faint)] truncate">
+                        <div className="mb-0.5 num text-[11px] text-[var(--text-faint)] truncate">
                           {vol.archiveNo}
                         </div>
                         <div className="text-sm font-semibold text-slate-title line-clamp-2">
@@ -573,7 +571,7 @@ export default function DestroyApproveView() {
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className={cn('flex items-center gap-2', isApprove ? 'text-red-300' : 'text-orange-300')}>
+            <DialogTitle className={cn('flex items-center gap-2', isApprove ? 'text-red-700' : 'text-amber-800')}>
               {isApprove ? <AlertTriangle size={20} /> : <ShieldAlert size={20} />}
               {isApprove ? '确认批准销毁' : '确认驳回销毁申请'}
             </DialogTitle>
@@ -589,7 +587,7 @@ export default function DestroyApproveView() {
               取消
             </Button>
             <Button
-              className={isApprove ? 'bg-red-500 hover:bg-red-600' : 'bg-orange-500 hover:bg-orange-600'}
+              className={isApprove ? 'bg-red-700 hover:bg-red-800' : 'bg-amber-700 hover:bg-amber-800'}
               loading={isPending}
               onClick={handleSubmit}
             >
@@ -613,7 +611,7 @@ export default function DestroyApproveView() {
       <Drawer open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DrawerContent>
           <DrawerHeader>
-            <DrawerTitle className={cn('flex items-center gap-2', isApprove ? 'text-red-300' : 'text-orange-300')}>
+            <DrawerTitle className={cn('flex items-center gap-2', isApprove ? 'text-red-700' : 'text-amber-800')}>
               {isApprove ? <AlertTriangle size={20} /> : <ShieldAlert size={20} />}
               {isApprove ? '确认批准销毁' : '确认驳回销毁申请'}
             </DrawerTitle>
@@ -627,7 +625,7 @@ export default function DestroyApproveView() {
             <Button
               className={cn(
                 'max-md:flex-1',
-                isApprove ? 'bg-red-500 hover:bg-red-600' : 'bg-orange-500 hover:bg-orange-600'
+                isApprove ? 'bg-red-700 hover:bg-red-800' : 'bg-amber-700 hover:bg-amber-800'
               )}
               loading={isPending}
               onClick={handleSubmit}

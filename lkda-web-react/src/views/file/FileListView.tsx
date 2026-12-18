@@ -255,7 +255,7 @@ export default function FileListView() {
       <div className="mb-4 flex items-center gap-3 rounded-card border border-[var(--color-border-light)] bg-[var(--color-bg-main)] p-4 shadow-card">
         <Folder size={24} className="shrink-0 text-primary" />
         <div className="min-w-0 flex-1">
-          <div className="font-mono text-xs font-semibold text-primary-dark">{volume.archiveNo}</div>
+          <div className="num text-xs font-semibold text-primary-dark">{volume.archiveNo}</div>
           <div className="truncate text-sm font-medium text-slate-title">{volume.volumeTitle}</div>
         </div>
         <StatusTag type="archive" value={volume.status} />

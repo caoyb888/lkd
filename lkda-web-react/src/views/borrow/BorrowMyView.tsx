@@ -109,7 +109,7 @@ function getBorrowVisual(
       return {
         label: '即将到期',
         subLabel: `剩余 ${days} 天`,
-        className: 'bg-accent text-white',
+        className: 'bg-amber-700 text-white',
         icon: <Clock size={14} />,
         accent: true,
       }
@@ -200,7 +200,7 @@ export default function BorrowMyView() {
       columnHelper.accessor('archiveNo', {
         header: '档号',
         cell: (info) => (
-          <span className="font-mono text-xs text-slate-body">
+          <span className="num text-xs text-slate-body">
             {info.getValue()}
           </span>
         ),
@@ -334,8 +334,7 @@ export default function BorrowMyView() {
       {/* ── 电脑端：标题 + 检索区合并 ──────────────────────────── */}
       <div className="mb-3 hidden md:block">
         <div className="mb-2 flex items-center gap-2">
-          <BookOpen size={20} className="text-primary-dark" />
-          <h2 className="text-xl font-bold text-slate-title">我的借阅</h2>
+          <h2 className="text-xl md:text-2xl font-semibold text-slate-title">我的借阅</h2>
           <ViewModeToggle value={viewMode} onChange={setViewMode} className="ml-auto" />
         </div>
         <div className="rounded-card border border-[var(--color-border-light)] bg-[var(--color-bg-main)] px-4 py-2.5">
@@ -357,7 +356,7 @@ export default function BorrowMyView() {
 
       {/* ── 手机端标题 ─────────────────────────────────────────── */}
       <PageHeader
-        title={<span className="flex items-center gap-2"><BookOpen size={22} className="text-primary-dark" />我的借阅</span>}
+        title={<span className="flex items-center gap-2">我的借阅</span>}
         className="md:hidden"
       />
 
@@ -470,7 +469,7 @@ export default function BorrowMyView() {
 
                       {/* 档案信息 */}
                       <div className="mb-3 space-y-1">
-                        <div className="font-mono text-[11px] text-[var(--text-faint)] truncate">
+                        <div className="num text-[11px] text-[var(--text-faint)] truncate">
                           {borrow.archiveNo}
                         </div>
                         <div className="text-sm font-semibold text-slate-title line-clamp-2">
@@ -579,7 +578,7 @@ export default function BorrowMyView() {
 
                 {/* 档案信息 */}
                 <div className="rounded-card border border-[var(--color-border-light)] bg-[var(--color-bg-soft)] p-4">
-                  <div className="mb-2 font-mono text-xs font-semibold text-primary-dark">
+                  <div className="mb-2 num text-xs font-semibold text-primary-dark">
                     {selected.archiveNo}
                   </div>
                   <div className="text-sm font-medium text-slate-title">

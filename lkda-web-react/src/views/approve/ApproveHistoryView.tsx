@@ -13,7 +13,6 @@ import {
   SlidersHorizontal,
   ChevronDown,
   ChevronUp,
-  ClipboardList,
   CalendarIcon,
 } from 'lucide-react'
 import { DayPicker } from 'react-day-picker'
@@ -75,9 +74,9 @@ const ACTION_OPTIONS = [
 ]
 
 const ACTION_STYLE: Record<string, { label: string; className: string }> = {
-  PASS: { label: '通过', className: 'bg-emerald-500/15 text-emerald-300' },
-  REJECT: { label: '驳回', className: 'bg-red-500/15 text-red-300' },
-  BACK: { label: '退回', className: 'bg-blue-500/15 text-blue-300' },
+  PASS: { label: '通过', className: 'bg-emerald-50 text-emerald-800' },
+  REJECT: { label: '驳回', className: 'bg-red-50 text-red-700' },
+  BACK: { label: '退回', className: 'bg-primary-soft text-primary' },
 }
 
 const BIZ_TYPE_LABEL: Record<number, string> = {
@@ -157,7 +156,7 @@ export default function ApproveHistoryView() {
       columnHelper.accessor('targetArchiveNo', {
         header: '目标档号',
         cell: (info) => (
-          <span className="font-mono text-xs text-slate-body truncate max-w-[140px] block">
+          <span className="num text-xs text-slate-body truncate max-w-[140px] block">
             {info.getValue() || '—'}
           </span>
         ),
@@ -340,7 +339,7 @@ export default function ApproveHistoryView() {
           </span>
           {dateRange?.from && (
             <span
-              className="ml-1 shrink-0 text-xs text-[var(--text-faint)] hover:text-red-400"
+              className="ml-1 shrink-0 text-xs text-[var(--text-faint)] hover:text-red-700"
               onClick={(e) => { e.stopPropagation(); clearDateRange() }}
             >
               清除
@@ -368,8 +367,7 @@ export default function ApproveHistoryView() {
       {/* ── 电脑端：标题 + 检索区合并 ──────────────────────────── */}
       <div className="mb-3 hidden md:block">
         <div className="mb-2 flex items-center gap-2">
-          <ClipboardList size={20} className="text-primary-dark" />
-          <h2 className="text-xl font-bold text-slate-title">审批历史追溯</h2>
+          <h2 className="text-xl md:text-2xl font-semibold text-slate-title">审批历史追溯</h2>
           <ViewModeToggle value={viewMode} onChange={setViewMode} className="ml-auto" />
         </div>
         <div className="rounded-card border border-[var(--color-border-light)] bg-[var(--color-bg-main)] px-4 py-2.5">
@@ -391,7 +389,7 @@ export default function ApproveHistoryView() {
 
       {/* ── 手机端标题 ─────────────────────────────────────────── */}
       <PageHeader
-        title={<span className="flex items-center gap-2"><ClipboardList size={22} className="text-primary-dark" />审批历史追溯</span>}
+        title={<span className="flex items-center gap-2">审批历史追溯</span>}
         className="md:hidden"
       />
 
@@ -526,7 +524,7 @@ export default function ApproveHistoryView() {
                               {actionStyle.label}
                             </span>
                           </div>
-                          <div className="mb-0.5 font-mono text-[11px] text-[var(--text-faint)] truncate">
+                          <div className="mb-0.5 num text-[11px] text-[var(--text-faint)] truncate">
                             {log.targetArchiveNo || '—'}
                           </div>
                         </div>
@@ -645,7 +643,7 @@ export default function ApproveHistoryView() {
                   range_start: 'bg-primary text-white hover:bg-primary hover:text-white',
                   range_end: 'bg-primary text-white hover:bg-primary hover:text-white',
                   range_middle: 'bg-primary/20 text-primary-dark',
-                  today: 'bg-accent/10 text-accent',
+                  today: 'bg-primary-soft text-primary',
                   outside: 'text-[var(--text-faint)] opacity-50',
                   disabled: 'text-[var(--text-faint)] opacity-50',
                 }}

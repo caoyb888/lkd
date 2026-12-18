@@ -469,7 +469,7 @@ export default function DeptListView() {
     if (!selected) {
       return (
         <div className="flex flex-col items-center justify-center py-16 text-center">
-          <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[var(--color-bg-soft)] to-[var(--color-bg-soft)]">
+          <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--surface-2)]">
             <Building2 size={28} className="text-primary-dark" />
           </div>
           <p className="text-base font-semibold text-slate-title">
@@ -544,7 +544,7 @@ export default function DeptListView() {
 
         {/* 操作区 */}
         <div className="mb-5">
-          <div className="mb-2 pl-0.5 text-xs font-semibold tracking-wide text-[var(--text-faint)]">
+          <div className="mb-2 pl-0.5 text-xs font-semibold text-[var(--text-faint)]">
             操作
           </div>
           <div className="flex flex-col gap-2">
@@ -552,8 +552,8 @@ export default function DeptListView() {
               className="flex items-center gap-3.5 rounded-xl border border-[var(--color-border-light)] p-3 text-left transition-all hover:border-[var(--color-border-medium)] hover:bg-[var(--color-bg-soft)] hover:translate-x-0.5 active:scale-[0.99]"
               onClick={openAddChild}
             >
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-green-500/15">
-                <FolderPlus size={16} className="text-green-300" />
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-emerald-50">
+                <FolderPlus size={16} className="text-emerald-800" />
               </div>
               <div className="flex-1">
                 <div className="text-sm font-semibold text-slate-title">
@@ -570,8 +570,8 @@ export default function DeptListView() {
               className="flex items-center gap-3.5 rounded-xl border border-[var(--color-border-light)] p-3 text-left transition-all hover:border-[var(--color-border-medium)] hover:bg-[var(--color-bg-soft)] hover:translate-x-0.5 active:scale-[0.99]"
               onClick={openEdit}
             >
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-blue-500/15">
-                <Edit3 size={16} className="text-blue-300" />
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-primary-soft">
+                <Edit3 size={16} className="text-primary" />
               </div>
               <div className="flex-1">
                 <div className="text-sm font-semibold text-slate-title">
@@ -593,8 +593,8 @@ export default function DeptListView() {
               )}
               onClick={isLeaf ? handleDelete : undefined}
             >
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-red-500/15">
-                <Trash2 size={16} className="text-red-400" />
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-red-50">
+                <Trash2 size={16} className="text-red-700" />
               </div>
               <div className="flex-1">
                 <div className="text-sm font-semibold text-slate-title">
@@ -630,7 +630,7 @@ export default function DeptListView() {
 
   return (
     <div>
-      <PageHeader title={<span className="inline-flex items-center gap-2"><Building2 size={20} className="text-primary-dark" />部门管理</span>} />
+      <PageHeader title={<span className="inline-flex items-center gap-2">部门管理</span>} />
 
       {/* ── 电脑端：左树右表 ────────────────────────────────── */}
       <div className="hidden lg:flex gap-3 items-start">
@@ -773,7 +773,7 @@ export default function DeptListView() {
                 autoFocus
               />
               {addForm.formState.errors.deptName && (
-                <p className="mt-1 text-xs text-red-400">
+                <p className="mt-1 text-xs text-red-700">
                   {addForm.formState.errors.deptName.message}
                 </p>
               )}
@@ -792,7 +792,7 @@ export default function DeptListView() {
                 数字越小越靠前
               </p>
               {addForm.formState.errors.sortOrder && (
-                <p className="mt-1 text-xs text-red-400">
+                <p className="mt-1 text-xs text-red-700">
                   {addForm.formState.errors.sortOrder.message}
                 </p>
               )}
@@ -832,7 +832,7 @@ export default function DeptListView() {
                 autoFocus
               />
               {editForm.formState.errors.deptName && (
-                <p className="mt-1 text-xs text-red-400">
+                <p className="mt-1 text-xs text-red-700">
                   {editForm.formState.errors.deptName.message}
                 </p>
               )}
@@ -851,7 +851,7 @@ export default function DeptListView() {
                 数字越小越靠前
               </p>
               {editForm.formState.errors.sortOrder && (
-                <p className="mt-1 text-xs text-red-400">
+                <p className="mt-1 text-xs text-red-700">
                   {editForm.formState.errors.sortOrder.message}
                 </p>
               )}

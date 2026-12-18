@@ -76,7 +76,6 @@ const YEAR_OPTIONS = Array.from({ length: currentYear - 2017 }, (_, i) =>
 /* ── 类型 ───────────────────────────────────────────────────── */
 interface ApproveQueueViewProps {
   title: string
-  pageIcon: React.ReactNode
   queryKeyPrefix: string
   fetchList: (params: ApproveQueryDTO) => Promise<{
     records: ArchiveVolumeListVO[]
@@ -96,7 +95,6 @@ const columnHelper = createColumnHelper<ArchiveVolumeListVO>()
 /* ── 页面组件 ───────────────────────────────────────────────── */
 export default function ApproveQueueView({
   title,
-  pageIcon,
   queryKeyPrefix,
   fetchList,
   doApprove,
@@ -206,7 +204,7 @@ export default function ApproveQueueView({
       columnHelper.accessor('archiveNo', {
         header: '档号',
         cell: (info) => (
-          <span className="font-mono text-xs text-slate-body">
+          <span className="num text-xs text-slate-body">
             {info.getValue()}
           </span>
         ),
@@ -353,8 +351,7 @@ export default function ApproveQueueView({
       {/* ── 电脑端：标题 + 检索区合并 ──────────────────────────── */}
       <div className="mb-3 hidden md:block">
         <div className="mb-2 flex items-center gap-2">
-          {pageIcon}
-          <h2 className="text-xl font-bold text-slate-title">{title}</h2>
+          <h2 className="text-xl md:text-2xl font-semibold text-slate-title">{title}</h2>
           <ViewModeToggle value={viewMode} onChange={setViewMode} className="ml-auto" />
         </div>
         <div className="rounded-card border border-[var(--color-border-light)] bg-[var(--color-bg-main)] px-4 py-2.5">
@@ -376,7 +373,7 @@ export default function ApproveQueueView({
 
       {/* ── 手机端标题 ─────────────────────────────────────────── */}
       <PageHeader
-        title={<span className="flex items-center gap-2">{pageIcon}{title}</span>}
+        title={title}
         className="md:hidden"
       />
 
@@ -467,7 +464,7 @@ export default function ApproveQueueView({
                   >
                     <div className="mb-2 flex items-start justify-between gap-2">
                       <div className="min-w-0 flex-1">
-                        <div className="mb-0.5 font-mono text-[11px] text-[var(--text-faint)] truncate">
+                        <div className="mb-0.5 num text-[11px] text-[var(--text-faint)] truncate">
                           {vol.archiveNo}
                         </div>
                         <div className="text-sm font-semibold text-slate-title line-clamp-2">
@@ -600,9 +597,9 @@ export default function ApproveQueueView({
           <DrawerHeader>
             <DrawerTitle className="flex items-center gap-2">
               {queryKeyPrefix === 'approve-review' ? (
-                <Clock size={20} className="text-yellow-300" />
+                <Clock size={20} className="text-amber-700" />
               ) : (
-                <UserCheck size={20} className="text-blue-300" />
+                <UserCheck size={20} className="text-primary" />
               )}
               {title}
             </DrawerTitle>
@@ -614,7 +611,7 @@ export default function ApproveQueueView({
               <>
                 {/* 案卷信息卡片 */}
                 <div className="rounded-card border border-[var(--color-border-light)] bg-[var(--color-bg-soft)] p-4">
-                  <div className="mb-2 font-mono text-xs text-[var(--text-faint)]">
+                  <div className="mb-2 num text-xs text-[var(--text-faint)]">
                     {selected.archiveNo}
                   </div>
                   <div className="mb-3 text-sm font-semibold text-slate-title">

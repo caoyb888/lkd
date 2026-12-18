@@ -163,7 +163,7 @@ export default function PrintPreviewView() {
         ) : (
           <>
             <div className="mb-4 rounded-card border border-[var(--color-border-light)] bg-[var(--color-bg-main)] p-4 shadow-card">
-              <div className="font-mono text-xs font-semibold text-primary-dark">{volume.archiveNo}</div>
+              <div className="num text-xs font-semibold text-primary-dark">{volume.archiveNo}</div>
               <div className="mt-1 text-sm font-medium text-slate-title">{volume.volumeTitle}</div>
             </div>
             <p className="mb-3 text-xs text-slate-body">
@@ -221,7 +221,6 @@ export default function PrintPreviewView() {
         <PageHeader
           title={
             <span className="inline-flex items-center gap-2">
-              <Printer size={20} className="text-primary-dark" />
               打印预览
             </span>
           }
@@ -271,7 +270,7 @@ export default function PrintPreviewView() {
           })}
         </div>
         {volume && (
-          <span className="font-mono text-xs font-semibold text-primary-dark bg-primary/5 border border-primary/20 rounded-full px-3 py-1">
+          <span className="num text-xs font-semibold text-primary-dark bg-primary/5 border border-primary/20 rounded-full px-3 py-1">
             {volume.archiveNo}
           </span>
         )}
@@ -408,7 +407,7 @@ export default function PrintPreviewView() {
                       {volTableRows.map((row, idx) => (
                         <tr key={row.recordId}>
                           <td className="center">{idx + 1}</td>
-                          <td className="mono">{row.archiveNo}</td>
+                          <td className="num">{row.archiveNo}</td>
                           <td>{row.volumeTitle}</td>
                           <td className="center">{row.year}</td>
                           <td className="center">{row.copies ?? '—'}</td>
@@ -464,7 +463,7 @@ export default function PrintPreviewView() {
                           {files.map((file) => (
                             <tr key={file.recordId}>
                               <td className="center">{file.seqNo}</td>
-                              <td className="mono">{file.fileNo || '—'}</td>
+                              <td className="num">{file.fileNo || '—'}</td>
                               <td>{file.fileTitle}</td>
                               <td>{file.responsible || '—'}</td>
                               <td className="center">{file.archiveDate || '—'}</td>

@@ -11,7 +11,6 @@ import {
   RefreshCw,
   SlidersHorizontal,
   Eye,
-  List,
   RotateCcw,
   CheckCircle2,
   AlertTriangle,
@@ -156,7 +155,7 @@ export default function BorrowHistoryView() {
       columnHelper.accessor('archiveNo', {
         header: '档号',
         cell: (info) => (
-          <span className="font-mono text-xs text-slate-body">
+          <span className="num text-xs text-slate-body">
             {info.getValue()}
           </span>
         ),
@@ -239,7 +238,7 @@ export default function BorrowHistoryView() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-7 w-7 text-emerald-300 hover:bg-emerald-500/15"
+                        className="h-7 w-7 text-emerald-800 hover:bg-emerald-50"
                         onClick={() => openReturnDialog(borrow)}
                       >
                         <RotateCcw size={14} />
@@ -322,8 +321,7 @@ export default function BorrowHistoryView() {
       {/* ── 电脑端：标题 + 检索区合并 ──────────────────────────── */}
       <div className="mb-3 hidden md:block">
         <div className="mb-2 flex items-center gap-2">
-          <List size={20} className="text-primary-dark" />
-          <h2 className="text-xl font-bold text-slate-title">借阅历史</h2>
+          <h2 className="text-xl md:text-2xl font-semibold text-slate-title">借阅历史</h2>
           <ViewModeToggle value={viewMode} onChange={setViewMode} className="ml-auto" />
         </div>
         <div className="rounded-card border border-[var(--color-border-light)] bg-[var(--color-bg-main)] px-4 py-2.5">
@@ -345,7 +343,7 @@ export default function BorrowHistoryView() {
 
       {/* ── 手机端标题 ─────────────────────────────────────────── */}
       <PageHeader
-        title={<span className="flex items-center gap-2"><List size={22} className="text-primary-dark" />借阅历史</span>}
+        title={<span className="flex items-center gap-2">借阅历史</span>}
         className="md:hidden"
       />
 
@@ -434,7 +432,7 @@ export default function BorrowHistoryView() {
                     >
                       <div className="mb-2 flex items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
-                          <div className="mb-0.5 font-mono text-[11px] text-[var(--text-faint)] truncate">
+                          <div className="mb-0.5 num text-[11px] text-[var(--text-faint)] truncate">
                             {borrow.archiveNo}
                           </div>
                           <div className="text-sm font-semibold text-slate-title line-clamp-2">
@@ -548,7 +546,7 @@ export default function BorrowHistoryView() {
             {selected && (
               <>
                 <div className="rounded-card border border-[var(--color-border-light)] bg-[var(--color-bg-soft)] p-4">
-                  <div className="mb-2 font-mono text-xs font-semibold text-primary-dark">
+                  <div className="mb-2 num text-xs font-semibold text-primary-dark">
                     {selected.archiveNo}
                   </div>
                   <div className="text-sm font-medium text-slate-title">
@@ -634,7 +632,7 @@ export default function BorrowHistoryView() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <AlertTriangle size={20} className="text-accent" />
+              <AlertTriangle size={20} className="text-amber-700" />
               确认登记归还
             </DialogTitle>
             <DialogDescription>
@@ -644,7 +642,7 @@ export default function BorrowHistoryView() {
 
           {returnTarget && (
             <div className="rounded-card border border-[var(--color-border-light)] bg-[var(--color-bg-soft)] p-4">
-              <div className="mb-1 font-mono text-xs text-primary-dark">
+              <div className="mb-1 num text-xs text-primary-dark">
                 {returnTarget.archiveNo}
               </div>
               <div className="text-sm font-medium text-slate-title">

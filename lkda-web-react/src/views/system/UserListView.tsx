@@ -18,7 +18,6 @@ import {
   KeyRound,
   Power,
   PowerOff,
-  Users,
 } from 'lucide-react'
 
 import PageHeader from '@/components/PageHeader'
@@ -86,9 +85,9 @@ const ROLE_LABEL: Record<string, string> = {
 }
 
 const ROLE_BADGE_CLASS: Record<string, string> = {
-  ROLE_ADMIN: 'bg-[var(--color-bg-soft)] text-emerald-300',
-  ROLE_USER: 'bg-blue-500/15 text-blue-300',
-  ROLE_LEADER: 'bg-violet-500/15 text-violet-300',
+  ROLE_ADMIN: 'bg-[var(--color-bg-soft)] text-emerald-800',
+  ROLE_USER: 'bg-primary-soft text-primary',
+  ROLE_LEADER: 'bg-gray-100 text-gray-600',
 }
 
 const PASSWORD_REGEX =
@@ -323,8 +322,8 @@ export default function UserListView() {
                       className={cn(
                         'h-7 w-7',
                         user.status === 1
-                          ? 'text-red-400 hover:bg-red-500/15'
-                          : 'text-green-300 hover:bg-green-500/15'
+                          ? 'text-red-700 hover:bg-red-50'
+                          : 'text-emerald-800 hover:bg-emerald-50'
                       )}
                       onClick={() => handleToggleStatus(user)}
                     >
@@ -338,7 +337,7 @@ export default function UserListView() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-7 w-7 text-accent hover:bg-accent/10"
+                      className="h-7 w-7 text-amber-700 hover:bg-amber-50"
                       onClick={() => openResetPwd(user)}
                     >
                       <KeyRound size={14} />
@@ -474,8 +473,7 @@ export default function UserListView() {
       <div className="mb-3 hidden md:block">
         <div className="mb-2 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Users size={20} className="text-primary-dark" />
-            <h2 className="text-xl font-bold text-slate-title">用户管理</h2>
+            <h2 className="text-xl md:text-2xl font-semibold text-slate-title">用户管理</h2>
           </div>
           <div className="flex items-center gap-2">
             <ViewModeToggle value={viewMode} onChange={setViewMode} />
@@ -532,7 +530,16 @@ export default function UserListView() {
       </div>
 
       {/* Mobile: standalone header */}
-      <PageHeader title={<span className="inline-flex items-center gap-2"><Users size={20} className="text-primary-dark" />用户管理</span>} className="md:hidden" />
+      <PageHeader
+        title="用户管理"
+        className="md:hidden"
+        actions={
+          <Button size="sm" onClick={openAdd}>
+            <Plus size={16} className="mr-1" />
+            新建用户
+          </Button>
+        }
+      />
 
       {/* Mobile: filter card */}
       <div className="mb-3 rounded-card border border-[var(--color-border-light)] bg-[var(--color-bg-main)] px-4 py-2.5 md:hidden">
@@ -717,7 +724,7 @@ export default function UserListView() {
                   <Button
                     variant="outline"
                     size="sm"
-                    className="flex-1"
+                    className="flex-1 px-2"
                     onClick={() => openEdit(user)}
                   >
                     <Edit3 size={14} className="mr-1" />
@@ -726,7 +733,7 @@ export default function UserListView() {
                   <Button
                     variant={user.status === 1 ? 'danger' : 'primary'}
                     size="sm"
-                    className="flex-1"
+                    className="flex-1 px-2"
                     onClick={() => handleToggleStatus(user)}
                   >
                     {user.status === 1 ? (
@@ -744,7 +751,7 @@ export default function UserListView() {
                   <Button
                     variant="outline"
                     size="sm"
-                    className="flex-1 border-accent/30 text-accent"
+                    className="flex-1 px-2 border-amber-200 text-amber-800"
                     onClick={() => openResetPwd(user)}
                   >
                     <KeyRound size={14} className="mr-1" />
@@ -798,7 +805,7 @@ export default function UserListView() {
                   disabled={isEdit}
                 />
                 {drawerForm.formState.errors.username && (
-                  <p className="mt-1 text-xs text-red-400">
+                  <p className="mt-1 text-xs text-red-700">
                     {drawerForm.formState.errors.username.message}
                   </p>
                 )}
@@ -813,7 +820,7 @@ export default function UserListView() {
                   placeholder="请输入显示昵称"
                 />
                 {drawerForm.formState.errors.nickname && (
-                  <p className="mt-1 text-xs text-red-400">
+                  <p className="mt-1 text-xs text-red-700">
                     {drawerForm.formState.errors.nickname.message}
                   </p>
                 )}
@@ -829,7 +836,7 @@ export default function UserListView() {
                   maxLength={11}
                 />
                 {drawerForm.formState.errors.phone && (
-                  <p className="mt-1 text-xs text-red-400">
+                  <p className="mt-1 text-xs text-red-700">
                     {drawerForm.formState.errors.phone.message}
                   </p>
                 )}
@@ -864,7 +871,7 @@ export default function UserListView() {
                   </SelectContent>
                 </Select>
                 {drawerForm.formState.errors.deptId && (
-                  <p className="mt-1 text-xs text-red-400">
+                  <p className="mt-1 text-xs text-red-700">
                     {drawerForm.formState.errors.deptId.message}
                   </p>
                 )}
@@ -934,7 +941,7 @@ export default function UserListView() {
                   })}
                 </div>
                 {drawerForm.formState.errors.roles && (
-                  <p className="mt-1 text-xs text-red-400">
+                  <p className="mt-1 text-xs text-red-700">
                     {drawerForm.formState.errors.roles.message}
                   </p>
                 )}
@@ -950,7 +957,7 @@ export default function UserListView() {
                     type="password"
                     placeholder="字母 + 数字 + 特殊字符，长度 ≥ 6 位"
                   />
-                  <div className="mt-2 flex items-start gap-2 rounded-btn border border-amber-500/30 bg-amber-500/15 p-3 text-xs text-amber-300">
+                  <div className="mt-2 flex items-start gap-2 rounded-btn border border-amber-500/30 bg-amber-50 p-3 text-xs text-amber-800">
                     <svg
                       width="14"
                       height="14"
@@ -960,7 +967,7 @@ export default function UserListView() {
                       strokeWidth="2"
                       strokeLinecap="round"
                       strokeLinejoin="round"
-                      className="mt-0.5 shrink-0 text-amber-400"
+                      className="mt-0.5 shrink-0 text-amber-800"
                     >
                       <circle cx="12" cy="12" r="10" />
                       <line x1="12" y1="16" x2="12" y2="12" />
@@ -970,7 +977,7 @@ export default function UserListView() {
                     &），且长度 ≥ 6 位
                   </div>
                   {drawerForm.formState.errors.password && (
-                    <p className="mt-1 text-xs text-red-400">
+                    <p className="mt-1 text-xs text-red-700">
                       {drawerForm.formState.errors.password.message}
                     </p>
                   )}
@@ -998,7 +1005,7 @@ export default function UserListView() {
           <DialogHeader>
             <DialogTitle>重置密码</DialogTitle>
           </DialogHeader>
-          <div className="mb-4 flex items-center gap-2 rounded-btn border border-orange-500/30 bg-orange-500/15 p-3 text-sm text-orange-300">
+          <div className="mb-4 flex items-center gap-2 rounded-btn border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
             <svg
               width="16"
               height="16"
@@ -1008,7 +1015,7 @@ export default function UserListView() {
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
-              className="shrink-0 text-accent"
+              className="shrink-0 text-amber-700"
             >
               <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
               <line x1="12" y1="9" x2="12" y2="13" />
@@ -1033,7 +1040,7 @@ export default function UserListView() {
                 placeholder="字母 + 数字 + 特殊字符，长度 ≥ 6 位"
               />
               {resetPwdForm.formState.errors.password && (
-                <p className="mt-1 text-xs text-red-400">
+                <p className="mt-1 text-xs text-red-700">
                   {resetPwdForm.formState.errors.password.message}
                 </p>
               )}
@@ -1048,7 +1055,7 @@ export default function UserListView() {
                 placeholder="请再次输入新密码"
               />
               {resetPwdForm.formState.errors.confirm && (
-                <p className="mt-1 text-xs text-red-400">
+                <p className="mt-1 text-xs text-red-700">
                   {resetPwdForm.formState.errors.confirm.message}
                 </p>
               )}

@@ -12,13 +12,14 @@ const DrawerContent = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
 >(({ className, children, ...props }, ref) => (
   <DialogPrimitive.Portal>
-    <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/50 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
+    <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-gray-900/40 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
     <DialogPrimitive.Content
       ref={ref}
+      aria-describedby={undefined}
       className={cn(
-        'fixed z-50 bg-[var(--color-bg-main)] shadow-xl data-[state=open]:animate-in data-[state=closed]:animate-out',
+        'fixed z-50 bg-[var(--surface)] border-[var(--line)] shadow-drawer data-[state=open]:animate-in data-[state=closed]:animate-out',
         // Desktop: slide from right
-        'md:right-0 md:top-0 md:h-full md:w-[400px] md:rounded-l-card md:border-l md:data-[state=closed]:slide-out-to-right md:data-[state=open]:slide-in-from-right',
+        'md:right-0 md:top-0 md:h-full md:w-[440px] md:border-l md:data-[state=closed]:slide-out-to-right md:data-[state=open]:slide-in-from-right',
         // Mobile: slide from bottom (full screen)
         'max-md:inset-x-0 max-md:bottom-0 max-md:top-[calc(3rem+env(safe-area-inset-top))] max-md:pb-[env(safe-area-inset-bottom)] max-md:rounded-t-card max-md:border-t max-md:data-[state=closed]:slide-out-to-bottom max-md:data-[state=open]:slide-in-from-bottom',
         'flex flex-col',

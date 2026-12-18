@@ -8,56 +8,47 @@ import BottomNav from './BottomNav'
 import ErrorBoundary from '@/components/ErrorBoundary'
 import PageLoading from './PageLoading'
 
+const SIDEBAR_KEY = 'lkda_sidebar_collapsed'
+
 export default function AppLayout() {
   const location = useLocation()
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
-  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem(SIDEBAR_KEY) === '1')
+  const [mineOpen, setMineOpen] = useState(false)
 
-  // Close mobile drawer on route change
+  // 换页时收起「我的」面板
   useEffect(() => {
-    setMobileDrawerOpen(false)
+    setMineOpen(false)
   }, [location.pathname])
 
-  const toggleSidebar = () => setSidebarCollapsed((prev) => !prev)
+  const toggleSidebar = () =>
+    setSidebarCollapsed((prev) => {
+      localStorage.setItem(SIDEBAR_KEY, prev ? '0' : '1')
+      return !prev
+    })
 
   return (
-    <div className={cn('h-screen h-dvh flex flex-col overflow-hidden')}
-      style={{ maxHeight: '100dvh' }}
-    >
-      {/* Top Header - always visible */}
+    <div className="h-screen h-dvh flex flex-col overflow-hidden bg-[var(--bg)]" style={{ maxHeight: '100dvh' }}>
       <div className="no-print">
-        <TopHeader
-          sidebarCollapsed={sidebarCollapsed}
-          onToggleSidebar={toggleSidebar}
-          onOpenMobileMenu={() => setMobileDrawerOpen(true)}
-        />
+        <TopHeader />
       </div>
 
-      {/* Mobile Drawer */}
       <div className="no-print">
-        <MobileDrawer
-          open={mobileDrawerOpen}
-          onClose={() => setMobileDrawerOpen(false)}
-        />
+        <MobileDrawer open={mineOpen} onClose={() => setMineOpen(false)} />
       </div>
 
-      {/* Body area */}
       <div className="flex flex-1 overflow-hidden">
-        {/* Sidebar - desktop only (lg+) */}
         <div className="no-print">
-          <Sidebar collapsed={sidebarCollapsed} />
+          <Sidebar collapsed={sidebarCollapsed} onToggle={toggleSidebar} />
         </div>
 
-        {/* Main Content */}
         <main
           className={cn(
-            'flex-1 overflow-y-auto overflow-x-hidden bg-[var(--color-bg-page)] transition-all duration-300',
-            'lg:ml-[220px]',
-            sidebarCollapsed && 'lg:ml-[64px]',
+            'flex-1 overflow-y-auto overflow-x-hidden bg-[var(--bg)] transition-[margin] duration-200',
+            sidebarCollapsed ? 'lg:ml-[64px]' : 'lg:ml-[220px]',
             'print:!ml-0'
           )}
         >
-          <div className="p-3 md:p-4 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-4 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] md:px-4 min-h-full print:p-0">
+          <div className="p-4 md:p-6 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-6 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] md:px-6 min-h-full max-w-[1600px] print:p-0">
             <ErrorBoundary>
               <Suspense fallback={<PageLoading />}>
                 <Outlet />
@@ -67,9 +58,8 @@ export default function AppLayout() {
         </main>
       </div>
 
-      {/* Bottom Navigation - mobile only */}
       <div className="no-print">
-        <BottomNav />
+        <BottomNav onOpenMine={() => setMineOpen(true)} mineOpen={mineOpen} />
       </div>
     </div>
   )

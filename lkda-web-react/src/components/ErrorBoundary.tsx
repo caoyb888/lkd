@@ -33,8 +33,8 @@ export default class ErrorBoundary extends Component<Props, State> {
     if (this.state.hasError) {
       return (
         <div className="flex min-h-[60vh] flex-col items-center justify-center p-6 text-center">
-          <div className="mb-4 rounded-full bg-red-500/15 p-4">
-            <AlertTriangle size={32} className="text-red-400" />
+          <div className="mb-4 rounded-full bg-red-50 p-4">
+            <AlertTriangle size={32} className="text-red-700" />
           </div>
           <h2 className="mb-2 text-lg font-semibold text-slate-title">
             页面出现了一些问题

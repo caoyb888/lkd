@@ -13,7 +13,7 @@ export interface MenuItem {
 export const rawMenuTree: MenuItem[] = [
   {
     path: '/dashboard',
-    title: '数据概览',
+    title: '首页',
     icon: 'LayoutDashboard',
     roles: [],
   },
@@ -77,16 +77,6 @@ export const rawMenuTree: MenuItem[] = [
     icon: 'ScrollText',
     roles: ['archive_admin', 'company_leader'],
   },
-]
-
-/**
- * 底部 Tab 导航配置（手机端高频入口）
- */
-export const bottomNavItems = [
-  { path: '/', title: '首页', icon: 'LayoutDashboard' },
-  { path: '/volume/list', title: '案卷', icon: 'FolderOpen' },
-  { path: '/borrow', title: '借阅', icon: 'BookOpen' },
-  { path: '/profile', title: '我的', icon: 'User' },
 ]
 
 /**

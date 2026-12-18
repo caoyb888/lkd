@@ -70,8 +70,8 @@ const DatePicker = React.forwardRef<HTMLButtonElement, DatePickerProps>(
               day_button: cn(
                 'h-9 w-9 p-0 font-normal inline-flex items-center justify-center rounded-btn hover:bg-[var(--color-bg-soft)] text-[var(--color-slate-title)] transition-colors'
               ),
-              selected: 'bg-primary text-[#06201c] hover:bg-primary hover:text-[#06201c]',
-              today: 'bg-accent/10 text-accent',
+              selected: 'bg-primary text-white hover:bg-primary hover:text-white',
+              today: 'bg-primary-soft text-primary',
               outside: 'text-[var(--text-faint)] opacity-50',
               disabled: 'text-[var(--text-faint)] opacity-50',
             }}

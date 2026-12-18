@@ -96,7 +96,7 @@ export default function VolumeDraftListView() {
               className="flex flex-col rounded-card border border-[var(--color-border-light)] bg-[var(--color-bg-main)] p-4 shadow-card"
             >
               <button type="button" onClick={() => goEdit(v)} className="min-w-0 text-left">
-                <div className="font-mono text-xs font-semibold text-primary-dark">{v.archiveNo}</div>
+                <div className="num text-xs font-semibold text-primary-dark">{v.archiveNo}</div>
                 <div className="mt-1 line-clamp-2 text-sm font-semibold text-slate-title">
                   {v.volumeTitle}
                 </div>
@@ -130,7 +130,7 @@ export default function VolumeDraftListView() {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="border-red-500/30 px-1 text-xs text-red-400 hover:bg-red-500/15"
+                  className="border-red-200 px-1 text-xs text-red-700 hover:bg-red-50"
                   disabled={!!busyId}
                   loading={deleteMutation.isPending && busyId === v.recordId}
                   onClick={() => handleDelete(v)}

@@ -8,7 +8,6 @@ import { toast } from 'sonner'
 import { format } from 'date-fns'
 import {
   ArrowLeft,
-  BookOpen,
   FileCheck,
   FolderOpen,
   Package,
@@ -177,7 +176,6 @@ export default function BorrowApplyView() {
       <PageHeader
         title={
           <span className="flex items-center gap-2">
-            <BookOpen size={22} className="text-primary-dark" />
             发起借阅申请
           </span>
         }
@@ -241,10 +239,10 @@ export default function BorrowApplyView() {
                   )}
                 />
                 {countError && (
-                  <p className="mt-1.5 text-xs text-red-400">{countError}</p>
+                  <p className="mt-1.5 text-xs text-red-700">{countError}</p>
                 )}
                 {form.formState.errors.applyCount && !countError && (
-                  <p className="mt-1.5 text-xs text-red-400">
+                  <p className="mt-1.5 text-xs text-red-700">
                     {form.formState.errors.applyCount.message}
                   </p>
                 )}
@@ -253,7 +251,7 @@ export default function BorrowApplyView() {
               {/* 计划归还日期 */}
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-slate-body">
-                  计划归还日期 <span className="text-red-400">*</span>
+                  计划归还日期 <span className="text-red-700">*</span>
                 </label>
                 <Controller
                   name="planReturnDate"
@@ -267,7 +265,7 @@ export default function BorrowApplyView() {
                   )}
                 />
                 {form.formState.errors.planReturnDate && (
-                  <p className="mt-1.5 text-xs text-red-400">
+                  <p className="mt-1.5 text-xs text-red-700">
                     {form.formState.errors.planReturnDate.message}
                   </p>
                 )}
@@ -276,7 +274,7 @@ export default function BorrowApplyView() {
               {/* 借阅原因 */}
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-slate-body">
-                  借阅原因 <span className="text-red-400">*</span>
+                  借阅原因 <span className="text-red-700">*</span>
                 </label>
                 <textarea
                   {...form.register('reason')}
@@ -288,7 +286,7 @@ export default function BorrowApplyView() {
                   )}
                 />
                 {form.formState.errors.reason && (
-                  <p className="mt-1.5 text-xs text-red-400">
+                  <p className="mt-1.5 text-xs text-red-700">
                     {form.formState.errors.reason.message}
                   </p>
                 )}
@@ -327,7 +325,7 @@ export default function BorrowApplyView() {
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="mb-3 rounded-lg bg-[var(--color-bg-soft)] p-3">
-                <div className="mb-1 font-mono text-xs font-semibold text-primary-dark">
+                <div className="mb-1 num text-xs font-semibold text-primary-dark">
                   {volume.archiveNo}
                 </div>
                 <div className="text-sm font-medium text-slate-title line-clamp-2">
@@ -351,7 +349,7 @@ export default function BorrowApplyView() {
                 <span
                   className={cn(
                     'font-semibold',
-                    availableCopies > 0 ? 'text-primary-dark' : 'text-red-400'
+                    availableCopies > 0 ? 'text-primary-dark' : 'text-red-700'
                   )}
                 >
                   {availableCopies} 份
@@ -370,8 +368,8 @@ export default function BorrowApplyView() {
               </div>
 
               {availableCopies <= 0 && (
-                <div className="rounded-lg bg-red-500/15 p-3 text-center">
-                  <p className="text-sm font-medium text-red-300">
+                <div className="rounded-lg bg-red-50 p-3 text-center">
+                  <p className="text-sm font-medium text-red-700">
                     该档案已全部借出，暂不可申请
                   </p>
                 </div>

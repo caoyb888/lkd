@@ -19,7 +19,7 @@ const TableHeader = React.forwardRef<
   HTMLTableSectionElement,
   React.HTMLAttributes<HTMLTableSectionElement>
 >(({ className, ...props }, ref) => (
-  <thead ref={ref} className={cn('bg-[var(--color-bg-lighter)]', className)} {...props} />
+  <thead ref={ref} className={cn('bg-[#F9FAFB] border-b border-[var(--line)]', className)} {...props} />
 ))
 TableHeader.displayName = 'TableHeader'
 
@@ -30,7 +30,7 @@ const TableBody = React.forwardRef<
   <tbody
     ref={ref}
     className={cn(
-      '[&_tr:last-child]:border-0 [&_tr:nth-child(even)]:bg-[var(--color-bg-lighter)]',
+      '[&_tr:last-child]:border-0',
       className
     )}
     {...props}
@@ -45,7 +45,7 @@ const TableRow = React.forwardRef<
   <tr
     ref={ref}
     className={cn(
-      'border-b border-[var(--color-border-light)] transition-colors hover:bg-[var(--color-bg-soft)] data-[state=selected]:bg-[var(--color-bg-soft)]',
+      'border-b border-[var(--color-border-light)] transition-colors hover:bg-[#F9FAFB] data-[state=selected]:bg-primary-soft',
       className
     )}
     {...props}
@@ -60,7 +60,7 @@ const TableHead = React.forwardRef<
   <th
     ref={ref}
     className={cn(
-      'h-10 px-4 text-left align-middle font-medium text-[var(--color-slate-title)] whitespace-nowrap',
+      'h-10 px-4 text-left align-middle text-[13px] font-medium text-[var(--text-faint)] whitespace-nowrap',
       className
     )}
     {...props}
@@ -74,7 +74,7 @@ const TableCell = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <td
     ref={ref}
-    className={cn('px-4 py-3 align-middle text-[var(--color-slate-body)]', className)}
+    className={cn('px-4 py-3 align-middle text-[var(--text)]', className)}
     {...props}
   />
 ))

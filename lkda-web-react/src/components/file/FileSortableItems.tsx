@@ -10,11 +10,11 @@ import { cn } from '@/lib/utils'
 /* 卷内文件列表的可拖拽行 / 卡片（FileListView 使用） */
 
 const SECURITY_CLASS: Record<string, string> = {
-  public: 'bg-green-500/15 text-green-300',
-  internal: 'bg-blue-500/15 text-blue-300',
-  secret: 'bg-yellow-500/15 text-yellow-300',
-  confidential: 'bg-orange-500/15 text-orange-300',
-  topsecret: 'bg-red-500/15 text-red-300',
+  public: 'bg-emerald-50 text-emerald-800',
+  internal: 'bg-primary-soft text-primary',
+  secret: 'bg-amber-50 text-amber-800',
+  confidential: 'bg-amber-50 text-amber-800',
+  topsecret: 'bg-red-50 text-red-700',
 }
 
 interface ItemProps {
@@ -111,7 +111,7 @@ export function SortableTableRow({ file, canEdit, onView, onEdit, onDelete }: It
             <Button
               variant="link"
               size="sm"
-              className="h-7 px-1.5 text-red-400"
+              className="h-7 px-1.5 text-red-700"
               onClick={() => onDelete(file)}
             >
               <Trash2 size={13} className="mr-0.5" />
@@ -276,7 +276,7 @@ export function FileCard({
             variant="outline"
             size="sm"
             className={cn(
-              'flex-1 text-xs border-red-500/30 text-red-400 hover:bg-red-500/15',
+              'flex-1 text-xs border-red-200 text-red-700 hover:bg-red-50',
               moveButtons ? 'h-9' : 'h-8'
             )}
             onClick={() => onDelete(file)}

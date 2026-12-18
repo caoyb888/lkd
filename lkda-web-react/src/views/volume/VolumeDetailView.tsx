@@ -49,9 +49,9 @@ const STEPS = [
 ]
 
 const ACTION_STYLE: Record<string, { label: string; className: string }> = {
-  PASS: { label: '通过', className: 'bg-emerald-500/15 text-emerald-300' },
-  REJECT: { label: '驳回', className: 'bg-red-500/15 text-red-300' },
-  BACK: { label: '退回', className: 'bg-blue-500/15 text-blue-300' },
+  PASS: { label: '通过', className: 'bg-emerald-50 text-emerald-800' },
+  REJECT: { label: '驳回', className: 'bg-red-50 text-red-700' },
+  BACK: { label: '退回', className: 'bg-primary-soft text-primary' },
 }
 
 const BIZ_TYPE: Record<number, string> = {
@@ -64,11 +64,11 @@ const BIZ_TYPE: Record<number, string> = {
 /* ── 状态元数据 ─────────────────────────────────────────────── */
 const STATUS_META: Record<number, { text: string; className: string }> = {
   0: { text: '草稿', className: 'bg-[var(--color-bg-soft)] text-slate-body' },
-  1: { text: '待审核', className: 'bg-yellow-500/15 text-yellow-300' },
-  2: { text: '待确认', className: 'bg-blue-500/15 text-blue-300' },
-  3: { text: '已归档', className: 'bg-emerald-500/15 text-emerald-300' },
-  10: { text: '销毁待审批', className: 'bg-violet-500/15 text-violet-300' },
-  11: { text: '已销毁', className: 'bg-red-500/15 text-red-300' },
+  1: { text: '待审核', className: 'bg-amber-50 text-amber-800' },
+  2: { text: '待确认', className: 'bg-primary-soft text-primary' },
+  3: { text: '已归档', className: 'bg-emerald-50 text-emerald-800' },
+  10: { text: '销毁待审批', className: 'bg-gray-100 text-gray-600' },
+  11: { text: '已销毁', className: 'bg-red-50 text-red-700' },
 }
 
 function resolveStatusMeta(detail: ArchiveVolumeDetailVO | null) {
@@ -188,7 +188,7 @@ function ApprovalTimeline({ logs, loading }: { logs: ApproveLogVO[]; loading: bo
                     ? 'bg-emerald-500'
                     : log.action === 'REJECT'
                       ? 'bg-red-500'
-                      : 'bg-blue-500'
+                      : 'bg-primary'
                 )}
               />
 
@@ -352,7 +352,7 @@ export default function VolumeDetailView() {
       {/* ── 页头 ─────────────────────────────────────────────── */}
       <div className="mb-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <PageHeader title={<span className="inline-flex items-center gap-2"><BookOpen size={20} className="text-primary-dark" />案卷详情</span>} />
+          <PageHeader title={<span className="inline-flex items-center gap-2">案卷详情</span>} />
           <span
             className={cn(
               'inline-flex items-center rounded-tag px-3 py-1 text-xs font-semibold',
@@ -411,10 +411,10 @@ export default function VolumeDetailView() {
         <Stepper activeIndex={stepsActive} />
 
         {/* 档号横幅 */}
-        <div className="mt-3 flex flex-wrap items-start gap-3 rounded-[10px] border border-[var(--color-border-medium)] bg-gradient-to-r from-[var(--color-bg-soft)] to-[var(--color-bg-lighter)] p-3">
+        <div className="mt-3 flex flex-wrap items-start gap-3 rounded-[10px] border border-[var(--color-border-medium)] bg-[var(--surface-2)] p-3">
           <FileCheck size={22} className="mt-0.5 shrink-0 text-primary" />
           <div className="min-w-0 flex-1">
-            <div className="font-mono text-base font-bold tracking-wide text-primary-dark md:text-lg">
+            <div className="num text-base font-bold text-primary-dark md:text-lg">
               {detail.archiveNo}
             </div>
             <div className="mt-1 text-sm font-medium text-slate-title">
@@ -474,10 +474,10 @@ export default function VolumeDetailView() {
                   {dictLabel('equipment_code', detail.deviceCode)}
                 </InfoItem>
                 <InfoItem label="案卷号">
-                  <span className="font-mono">{detail.volumeNo || '—'}</span>
+                  <span className="num">{detail.volumeNo || '—'}</span>
                 </InfoItem>
                 <InfoItem label="档号" className="sm:col-span-2 lg:col-span-4">
-                  <span className="font-mono text-sm font-semibold text-primary-dark">
+                  <span className="num text-sm font-semibold text-primary-dark">
                     {detail.archiveNo}
                   </span>
                 </InfoItem>
@@ -495,7 +495,7 @@ export default function VolumeDetailView() {
                 </InfoItem>
                 <InfoItem label="密级">
                   {detail.securityLevel ? (
-                    <span className="inline-flex items-center rounded-tag bg-yellow-500/15 px-2 py-0.5 text-xs font-semibold text-yellow-300">
+                    <span className="inline-flex items-center rounded-tag bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700">
                       {detail.securityLevelLabel || detail.securityLevel}
                     </span>
                   ) : (
@@ -629,7 +629,7 @@ export default function VolumeDetailView() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="justify-start text-red-300 hover:text-red-300 hover:bg-red-500/15"
+                      className="justify-start text-red-700 hover:text-red-700 hover:bg-red-50"
                       onClick={goDestroy}
                     >
                       <Trash2 size={14} className="mr-2" />

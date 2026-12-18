@@ -187,7 +187,7 @@ export default function BorrowApproveView() {
       columnHelper.accessor('archiveNo', {
         header: '档号',
         cell: (info) => (
-          <span className="font-mono text-xs text-slate-body">
+          <span className="num text-xs text-slate-body">
             {info.getValue()}
           </span>
         ),
@@ -326,8 +326,7 @@ export default function BorrowApproveView() {
       {/* ── 电脑端：标题 + 检索区合并 ──────────────────────────── */}
       <div className="mb-3 hidden md:block">
         <div className="mb-2 flex items-center gap-2">
-          <PenSquare size={20} className="text-primary-dark" />
-          <h2 className="text-xl font-bold text-slate-title">借阅审批</h2>
+          <h2 className="text-xl md:text-2xl font-semibold text-slate-title">借阅审批</h2>
           <ViewModeToggle value={viewMode} onChange={setViewMode} className="ml-auto" />
         </div>
         <div className="rounded-card border border-[var(--color-border-light)] bg-[var(--color-bg-main)] px-4 py-2.5">
@@ -349,7 +348,7 @@ export default function BorrowApproveView() {
 
       {/* ── 手机端标题 ─────────────────────────────────────────── */}
       <PageHeader
-        title={<span className="flex items-center gap-2"><PenSquare size={22} className="text-primary-dark" />借阅审批</span>}
+        title={<span className="flex items-center gap-2">借阅审批</span>}
         className="md:hidden"
       />
 
@@ -440,7 +439,7 @@ export default function BorrowApproveView() {
                   >
                     <div className="mb-2 flex items-start justify-between gap-2">
                       <div className="min-w-0 flex-1">
-                        <div className="mb-0.5 font-mono text-[11px] text-[var(--text-faint)] truncate">
+                        <div className="mb-0.5 num text-[11px] text-[var(--text-faint)] truncate">
                           {borrow.archiveNo}
                         </div>
                         <div className="text-sm font-semibold text-slate-title line-clamp-2">
@@ -606,7 +605,7 @@ export default function BorrowApproveView() {
                 {/* 档案信息 */}
                 <div className="rounded-card border border-[var(--color-border-light)] bg-[var(--color-bg-soft)] p-4">
                   <h4 className="mb-3 text-sm font-semibold text-slate-title">档案信息</h4>
-                  <div className="mb-2 font-mono text-xs font-semibold text-primary-dark">
+                  <div className="mb-2 num text-xs font-semibold text-primary-dark">
                     {selected.archiveNo}
                   </div>
                   <div className="mb-3 text-sm font-medium text-slate-title">

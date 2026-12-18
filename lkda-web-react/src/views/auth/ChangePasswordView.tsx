@@ -50,10 +50,10 @@ function PasswordStrength({ password }: { password: string }) {
 
   const label =
     score <= 1
-      ? { text: '弱', color: 'text-red-400', bar: 'bg-red-500' }
+      ? { text: '弱', color: 'text-red-700', bar: 'bg-red-500' }
       : score <= 3
-        ? { text: '中', color: 'text-orange-400', bar: 'bg-orange-500' }
-        : { text: '强', color: 'text-green-400', bar: 'bg-green-500' }
+        ? { text: '中', color: 'text-amber-800', bar: 'bg-amber-500' }
+        : { text: '强', color: 'text-emerald-800', bar: 'bg-emerald-600' }
 
   return (
     <div className="flex items-center gap-2.5 mt-2 animate-in fade-in slide-in-from-top-1">
@@ -125,7 +125,7 @@ export default function ChangePasswordView() {
           <CardContent className="p-6 md:p-9">
             {/* Top Icon Area */}
             <div className="flex items-center gap-3 mb-5">
-              <div className="w-[52px] h-[52px] rounded-[14px] bg-gradient-to-br from-[var(--color-bg-lighter)] to-[var(--color-border-light)] flex items-center justify-center flex-shrink-0">
+              <div className="w-[52px] h-[52px] rounded-[14px] bg-[var(--surface-2)] flex items-center justify-center flex-shrink-0">
                 <Lock size={24} className="text-primary-dark" />
               </div>
               <div>
@@ -162,7 +162,7 @@ export default function ChangePasswordView() {
                   </button>
                 </div>
                 {errors.oldPassword && (
-                  <p className="text-xs text-red-400 flex items-center gap-1">
+                  <p className="text-xs text-red-700 flex items-center gap-1">
                     <AlertCircle size={12} />
                     {errors.oldPassword.message}
                   </p>
@@ -191,7 +191,7 @@ export default function ChangePasswordView() {
                 </div>
                 <PasswordStrength password={newPassword} />
                 {errors.newPassword && (
-                  <p className="text-xs text-red-400 flex items-center gap-1">
+                  <p className="text-xs text-red-700 flex items-center gap-1">
                     <AlertCircle size={12} />
                     {errors.newPassword.message}
                   </p>
@@ -219,7 +219,7 @@ export default function ChangePasswordView() {
                   </button>
                 </div>
                 {errors.confirmPassword && (
-                  <p className="text-xs text-red-400 flex items-center gap-1">
+                  <p className="text-xs text-red-700 flex items-center gap-1">
                     <AlertCircle size={12} />
                     {errors.confirmPassword.message}
                   </p>
@@ -227,8 +227,8 @@ export default function ChangePasswordView() {
               </div>
 
               {/* Rules Tip */}
-              <div className="flex items-start gap-2 p-3 rounded-btn bg-yellow-500/15 border border-yellow-500/30 text-xs text-yellow-300 leading-relaxed">
-                <Info size={14} className="text-yellow-400 mt-0.5 shrink-0" />
+              <div className="flex items-start gap-2 p-3 rounded-btn bg-amber-50 border border-amber-200 text-xs text-amber-700 leading-relaxed">
+                <Info size={14} className="text-amber-700 mt-0.5 shrink-0" />
                 <span>
                   密码须同时包含<strong>字母</strong>、<strong>数字</strong>、
                   <strong>特殊字符</strong>（$ @ ! % * # ? &），且长度不少于 6 位

@@ -446,7 +446,7 @@ export default function DictListView() {
                     className={cn(
                       'group relative cursor-pointer rounded-lg border border-transparent p-3 transition-all',
                       isActive
-                        ? 'bg-gradient-to-br from-[var(--color-bg-lighter)] to-[var(--color-bg-soft)] border-[var(--color-border-medium)]'
+                        ? 'bg-[var(--surface-2)] border-[var(--color-border-medium)]'
                         : 'hover:bg-[var(--color-bg-soft)] hover:border-[var(--color-border-light)]'
                     )}
                     onClick={() => handleSelectDict(row)}
@@ -464,8 +464,8 @@ export default function DictListView() {
                         className={cn(
                           'rounded-tag px-1.5 py-0.5 text-[10px] font-semibold',
                           row.status === 1
-                            ? 'bg-emerald-500/15 text-emerald-300'
-                            : 'bg-red-500/15 text-red-300'
+                            ? 'bg-emerald-50 text-emerald-800'
+                            : 'bg-red-50 text-red-700'
                         )}
                       >
                         {row.status === 1 ? '启用' : '停用'}
@@ -494,8 +494,8 @@ export default function DictListView() {
                         className={cn(
                           'p-1 transition-colors',
                           row.status === 1
-                            ? 'text-[var(--text-faint)] hover:text-red-400'
-                            : 'text-[var(--text-faint)] hover:text-green-300'
+                            ? 'text-[var(--text-faint)] hover:text-red-700'
+                            : 'text-[var(--text-faint)] hover:text-emerald-800'
                         )}
                         onClick={(e) => handleDictStatus(row, e)}
                       >
@@ -536,7 +536,7 @@ export default function DictListView() {
                 <BookOpen size={16} className="text-primary" />
                 {selectedDict.dictName}
               </span>
-              <Badge variant="outline" className="font-mono text-[11px]">
+              <Badge variant="outline" className="num text-[11px]">
                 {selectedDict.dictCode}
               </Badge>
             </div>
@@ -556,7 +556,7 @@ export default function DictListView() {
         <div className="p-0">
           {!selectedDict ? (
             <div className="flex flex-col items-center justify-center py-20 text-center">
-              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[var(--color-bg-soft)] to-[var(--color-bg-soft)]">
+              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--surface-2)]">
                 <Library size={28} className="text-primary-dark" />
               </div>
               <p className="text-base font-semibold text-slate-title">
@@ -607,7 +607,7 @@ export default function DictListView() {
                           className={cn(
                             'rounded-tag px-2 py-0.5 text-[11px] font-medium',
                             row.status === 1
-                              ? 'bg-emerald-500/15 text-emerald-300'
+                              ? 'bg-emerald-50 text-emerald-800'
                               : 'bg-[var(--color-bg-soft)] text-slate-body'
                           )}
                         >
@@ -631,8 +631,8 @@ export default function DictListView() {
                             className={cn(
                               'h-7 px-1.5',
                               row.status === 1
-                                ? 'text-orange-400'
-                                : 'text-green-300'
+                                ? 'text-amber-800'
+                                : 'text-emerald-800'
                             )}
                             onClick={() => handleItemStatus(row)}
                           >
@@ -641,7 +641,7 @@ export default function DictListView() {
                           <Button
                             variant="link"
                             size="sm"
-                            className="h-7 px-1.5 text-red-400"
+                            className="h-7 px-1.5 text-red-700"
                             onClick={() => handleDeleteItem(row)}
                           >
                             <Trash2 size={13} className="mr-0.5" />
@@ -825,7 +825,7 @@ export default function DictListView() {
                       size="sm"
                       className={cn(
                         'flex-1',
-                        row.status === 1 && 'border-orange-500/40 text-orange-300'
+                        row.status === 1 && 'border-amber-200 text-amber-800'
                       )}
                       onClick={() => handleItemStatus(row)}
                     >
@@ -842,7 +842,7 @@ export default function DictListView() {
                     <Button
                       variant="outline"
                       size="sm"
-                      className="flex-1 text-red-400 border-red-500/30"
+                      className="flex-1 text-red-700 border-red-200"
                       onClick={() => handleDeleteItem(row)}
                     >
                       <Trash2 size={14} className="mr-1" /> 删除
@@ -859,7 +859,7 @@ export default function DictListView() {
 
   return (
     <div>
-      <PageHeader title={<span className="inline-flex items-center gap-2"><Library size={20} className="text-primary-dark" />数据字典</span>} />
+      <PageHeader title={<span className="inline-flex items-center gap-2">数据字典</span>} />
       <DesktopLayout />
       <MobileLayout />
 
@@ -892,7 +892,7 @@ export default function DictListView() {
                 disabled={isDictEdit}
               />
               {dictForm.formState.errors.dictCode && (
-                <p className="mt-1 text-xs text-red-400">
+                <p className="mt-1 text-xs text-red-700">
                   {dictForm.formState.errors.dictCode.message}
                 </p>
               )}
@@ -906,7 +906,7 @@ export default function DictListView() {
                 placeholder="如 密级"
               />
               {dictForm.formState.errors.dictName && (
-                <p className="mt-1 text-xs text-red-400">
+                <p className="mt-1 text-xs text-red-700">
                   {dictForm.formState.errors.dictName.message}
                 </p>
               )}
@@ -999,7 +999,7 @@ export default function DictListView() {
                   disabled={isItemEdit}
                 />
                 {itemForm.formState.errors.itemValue && (
-                  <p className="mt-1 text-xs text-red-400">
+                  <p className="mt-1 text-xs text-red-700">
                     {itemForm.formState.errors.itemValue.message}
                   </p>
                 )}
@@ -1013,7 +1013,7 @@ export default function DictListView() {
                   placeholder="如 机密"
                 />
                 {itemForm.formState.errors.itemLabel && (
-                  <p className="mt-1 text-xs text-red-400">
+                  <p className="mt-1 text-xs text-red-700">
                     {itemForm.formState.errors.itemLabel.message}
                   </p>
                 )}
@@ -1035,7 +1035,7 @@ export default function DictListView() {
                   max={999}
                 />
                 {itemForm.formState.errors.sortOrder && (
-                  <p className="mt-1 text-xs text-red-400">
+                  <p className="mt-1 text-xs text-red-700">
                     {itemForm.formState.errors.sortOrder.message}
                   </p>
                 )}
@@ -1070,8 +1070,8 @@ export default function DictListView() {
                 </div>
               </div>
             </div>
-            <div className="flex items-start gap-2 rounded-btn bg-amber-500/15 border border-amber-500/30 p-3 text-xs text-amber-300">
-              <Info size={14} className="mt-0.5 shrink-0 text-amber-400" />
+            <div className="flex items-start gap-2 rounded-btn bg-amber-50 border border-amber-500/30 p-3 text-xs text-amber-800">
+              <Info size={14} className="mt-0.5 shrink-0 text-amber-800" />
               停用的字典项不会出现在业务下拉框中（如密级、保管期限选项）
             </div>
           </form>

@@ -1,4 +1,3 @@
-import { Clock } from 'lucide-react'
 import ApproveQueueView from './components/ApproveQueueView'
 import { ApproveApi } from '@/api/approve'
 
@@ -6,7 +5,6 @@ export default function PendingAuditView() {
   return (
     <ApproveQueueView
       title="待审核队列"
-      pageIcon={<Clock size={22} className="text-yellow-300" />}
       queryKeyPrefix="approve-review"
       fetchList={ApproveApi.pendingReview}
       doApprove={ApproveApi.review}

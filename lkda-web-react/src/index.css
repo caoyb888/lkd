@@ -1,4 +1,8 @@
-@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
+/* Inter 只含拉丁字符（数字、档号、英文），随前端打包、离线可用；中文走系统字体 */
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/inter/700.css';
 
 @tailwind base;
 @tailwind components;
@@ -6,125 +10,81 @@
 
 @layer base {
   /* ============================================================
-     灵动档案 · 岩层 (STRATA) — global tokens (single theme)
-     Dark/basalt is the one and only theme. The old light/dark/
-     ocean theme switcher (themeStore) has been removed; these
-     tokens on :root apply unconditionally.
+     灵动档案 · 静谧深靛（Calm Archive）设计变量 — 单一浅色主题
+     80% 暖雾白/纯白留白，15% 中性灰，5% 主题色。
+     去阴影、重 1px 细边框；层级靠背景色差区分。
+     换客户皮肤只需改 --brand* 三个值（及 RGB 通道）。
      ============================================================ */
   :root {
-    /* ---- STRATA raw tokens ---- */
-    --c-teal:     oklch(0.74 0.122 182);
-    --c-teal-dim: oklch(0.74 0.122 182 / 0.16);
-    --c-teal-light: oklch(0.82 0.10 182);
-    --c-teal-dark:  oklch(0.62 0.12 182);
-    --c-ore:      oklch(0.74 0.122 64);
-    --c-ore-dim:  oklch(0.74 0.122 64 / 0.16);
-    --c-flux:     oklch(0.74 0.122 22);
-    --c-flux-dim: oklch(0.74 0.122 22 / 0.16);
+    /* 品牌色（RGB 通道供 Tailwind 透明度修饰符使用） */
+    --brand-rgb: 30 58 95;          /* #1E3A5F 静谧深靛 */
+    --brand-hover-rgb: 43 82 130;   /* #2B5282 雅致蓝灰 */
+    --brand-strong-rgb: 21 43 71;   /* #152B47 深色文字/按下 */
+    --brand: rgb(var(--brand-rgb));
+    --brand-hover: rgb(var(--brand-hover-rgb));
+    --brand-soft: #EBF0F5;          /* 选中行、选中导航、借阅中标签底 */
 
-    /* strata earth ramp (decorative rock layers) */
-    --s1: #cdb99a; --s2: #b29a76; --s3: #957a57;
-    --s4: #75603f; --s5: #5a4a36; --s6: #423629; --s7: #2c241b;
+    /* AI 专属渐变：严格限定于 AI 功能入口（当前版本尚未使用） */
+    --ai-start: #4F46E5;
+    --ai-end: #06B6D4;
 
+    /* 画布 / 表面 / 线 / 文字 */
+    --bg: #F7F8FA;           /* 页面画布：暖雾白 */
+    --surface: #FFFFFF;      /* 卡片、表格、抽屉、弹窗 */
+    --surface-2: #F3F4F6;    /* 次级底：输入框悬停、表头、分段控件 */
+    --surface-hi: #E5E7EB;
+    --line: #E5E7EB;         /* 1px 细边框 */
+    --line-soft: #EEF0F3;    /* 列表行之间更轻的分隔 */
+    --text: #1F2937;         /* 炭墨灰：标题、正文主信息 */
+    --text-dim: #4B5563;     /* 正文次信息 */
+    --text-faint: #6B7280;   /* 石板灰：档号、时间、表头、占位 */
+
+    --radius: 8px;           /* 按钮、输入框 */
+    --radius-lg: 12px;       /* 卡片、容器 */
     --ease: cubic-bezier(0.22, 1, 0.36, 1);
 
-    /* corner radius (consumed by the STRATA component classes) */
-    --radius: 4px;
-    --radius-lg: 10px;
-
-    /* surfaces / lines / text (dark basalt) */
-    --bg:          oklch(0.165 0.006 170);
-    --bg-grain:    oklch(0.20 0.008 170);
-    --surface:     oklch(0.205 0.008 168);
-    --surface-2:   oklch(0.245 0.009 168);
-    --surface-hi:  oklch(0.285 0.010 168);
-    --line:        oklch(0.32 0.010 168);
-    --line-soft:   oklch(0.27 0.009 168 / 0.7);
-    --text:        oklch(0.955 0.008 150);
-    --text-dim:    oklch(0.74 0.010 160);
-    --text-faint:  oklch(0.55 0.010 165);
-    --glass-bg:    oklch(0.22 0.01 168 / 0.55);
-    --glass-line:  oklch(0.85 0.02 170 / 0.10);
-    --shadow:      0 1px 0 oklch(1 0 0 / 0.04) inset, 0 18px 40px -24px oklch(0 0 0 / 0.8);
-
-    /* ---- legacy --color-* aliases (kept so existing components
-       that reference these names adapt automatically) ---- */
-    --color-primary:       var(--c-teal);
-    --color-primary-light: var(--c-teal-light);
-    --color-primary-dark:  var(--c-teal-dark);
-    --color-accent:        var(--c-ore);
-
-    --color-bg-main:    var(--surface);
-    --color-bg-aside:   var(--surface);
-    --color-bg-soft:    var(--surface-2);
-    --color-bg-page:    var(--bg);
+    /* ---- 旧变量名别名：组件里大量直接引用，保留以免逐个改 ---- */
+    --color-primary: var(--brand);
+    --color-bg-main: var(--surface);
+    --color-bg-aside: var(--surface);
+    --color-bg-soft: var(--surface-2);
+    --color-bg-page: var(--bg);
     --color-bg-lighter: var(--surface-2);
     --color-slate-title: var(--text);
-    --color-slate-body:  var(--text-dim);
-    --color-border-light:  var(--line-soft);
-    --color-border-medium: var(--line);
-    --color-header-bg:   linear-gradient(135deg, var(--surface-hi) 0%, var(--surface) 100%);
-    --color-header-text: var(--text);
-    --color-skeleton:    var(--surface-2);
-    --color-login-card-bg: var(--glass-bg);
-
-    color-scheme: dark;
-  }
-
-  /* ============================================================
-     灵动档案 · 本色 (LIMESTONE) — second / light scheme
-     Opt-in via <html data-theme="light"> (see themeStore).
-     Only the raw STRATA tokens are re-declared; every --color-*
-     alias and component class references these via var(), so the
-     whole UI flips by overriding this single block.
-     ============================================================ */
-  :root[data-theme='light'] {
-    --bg:          oklch(0.955 0.008 85);
-    --bg-grain:    oklch(0.91 0.012 80);
-    --surface:     oklch(0.99 0.004 85);
-    --surface-2:   oklch(0.965 0.008 82);
-    --surface-hi:  oklch(0.93 0.012 80);
-    --line:        oklch(0.86 0.012 78);
-    --line-soft:   oklch(0.89 0.010 78 / 0.8);
-    --text:        oklch(0.26 0.014 160);
-    --text-dim:    oklch(0.44 0.012 160);
-    --text-faint:  oklch(0.60 0.012 162);
-    --glass-bg:    oklch(0.99 0.006 85 / 0.6);
-    --glass-line:  oklch(0.30 0.02 160 / 0.08);
-    --shadow:      0 1px 0 oklch(1 0 0 / 0.6) inset, 0 20px 44px -28px oklch(0.3 0.04 60 / 0.45);
-
-    /* teal accent reads darker on a light surface */
-    --c-teal:      oklch(0.58 0.118 182);
-    --c-teal-dim:  oklch(0.58 0.118 182 / 0.14);
-    --c-teal-light: oklch(0.66 0.11 182);
-    --c-teal-dark:  oklch(0.50 0.115 182);
-    --c-ore:       oklch(0.58 0.118 64);
-    --c-ore-dim:   oklch(0.58 0.118 64 / 0.14);
-    --c-flux:      oklch(0.56 0.16 22);
-    --c-flux-dim:  oklch(0.56 0.16 22 / 0.14);
+    --color-slate-body: var(--text-dim);
+    --color-border-light: var(--line);
+    --color-border-medium: #D1D5DB;
+    --color-skeleton: var(--surface-2);
 
     color-scheme: light;
   }
 
   html {
-    font-family: 'Noto Sans SC', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
-      Roboto, 'Helvetica Neue', Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-      'Segoe UI Symbol', 'Noto Color Emoji';
+    font-family: Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC',
+      'Microsoft YaHei', 'Noto Sans SC', 'Source Han Sans SC', sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-  }
-
-  h1, h2, h3, h4 {
-    font-family: 'Noto Serif SC', 'Noto Sans SC', serif;
-    letter-spacing: -0.01em;
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {
     @apply text-slate-body;
-    background-color: var(--color-bg-page);
+    background-color: var(--bg);
   }
 
-  ::selection { background: var(--c-teal); color: #06201c; }
+  h1, h2, h3, h4 {
+    color: var(--text);
+  }
+
+  ::selection {
+    background: var(--brand-soft);
+    color: var(--text);
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--brand-rgb) / 0.55);
+    outline-offset: 2px;
+  }
 }
 
 @layer utilities {
@@ -138,23 +98,9 @@
     animation: shake 0.5s ease-in-out;
   }
 
-  /* ---- geological texture utilities (reusable app-wide) ---- */
-  .strata-bands {
-    background: linear-gradient(var(--s1) 0 14.2%, var(--s2) 14.2% 28%,
-      var(--s3) 28% 44%, var(--s4) 44% 60%, var(--s5) 60% 76%,
-      var(--s6) 76% 90%, var(--s7) 90% 100%);
-  }
-  .sediment {
-    background-image: repeating-linear-gradient(180deg, transparent 0 6px, oklch(0 0 0 / 0.10) 6px 7px);
-  }
-  .vein {
-    background-image:
-      linear-gradient(74deg, transparent 0 48%, color-mix(in oklch, var(--c-teal) 60%, transparent) 49% 49.6%, transparent 51%),
-      linear-gradient(64deg, transparent 0 67%, color-mix(in oklch, var(--c-ore) 55%, transparent) 68% 68.5%, transparent 70%);
-  }
-  .contour {
-    background-image: repeating-radial-gradient(circle at var(--cx, 30%) var(--cy, 120%),
-      transparent 0 34px, color-mix(in oklch, var(--text-faint) 22%, transparent) 34px 35px);
+  /* 档号、年度、页数等数字列：等宽数字，所有数字垂直对齐 */
+  .num {
+    font-variant-numeric: tabular-nums;
   }
 }
 
@@ -171,29 +117,3 @@
 .scrollbar-hide::-webkit-scrollbar {
   display: none;
 }
-
-/* ============================================================
-   本色 (LIMESTONE) status-color bridge
-   The app's status chips/text were tuned for the dark scheme as
-   translucent fill (bg-X-500/15 — works on either background) plus
-   a bright pastel text shade (text-X-300/400 — illegible on a light
-   surface). Under the light theme we darken just that text shade so
-   the semantic colors stay readable; the fills are left untouched.
-   Unlayered so it wins over Tailwind's @layer utilities. The teal
-   accent (text-primary*) is var-driven and already adapts.
-   ============================================================ */
-:root[data-theme='light'] .text-red-300,
-:root[data-theme='light'] .text-red-400     { color: #b91c1c; }
-:root[data-theme='light'] .text-emerald-300,
-:root[data-theme='light'] .text-emerald-400 { color: #047857; }
-:root[data-theme='light'] .text-blue-300,
-:root[data-theme='light'] .text-blue-400    { color: #1d4ed8; }
-:root[data-theme='light'] .text-sky-300,
-:root[data-theme='light'] .text-sky-400     { color: #0369a1; }
-:root[data-theme='light'] .text-amber-300,
-:root[data-theme='light'] .text-amber-400   { color: #b45309; }
-:root[data-theme='light'] .text-orange-300,
-:root[data-theme='light'] .text-orange-400  { color: #c2410c; }
-:root[data-theme='light'] .text-violet-300,
-:root[data-theme='light'] .text-violet-400  { color: #6d28d9; }
-:root[data-theme='light'] .text-slate-300   { color: #475569; }

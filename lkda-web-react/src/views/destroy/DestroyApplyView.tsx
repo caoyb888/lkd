@@ -12,7 +12,6 @@ import {
   SlidersHorizontal,
   Trash2,
   AlertTriangle,
-  FileX,
 } from 'lucide-react'
 
 import PageHeader from '@/components/PageHeader'
@@ -139,7 +138,7 @@ export default function DestroyApplyView() {
       columnHelper.accessor('archiveNo', {
         header: '档号',
         cell: (info) => (
-          <span className="font-mono text-xs text-slate-body">{info.getValue()}</span>
+          <span className="num text-xs text-slate-body">{info.getValue()}</span>
         ),
       }),
       columnHelper.accessor('volumeTitle', {
@@ -183,7 +182,7 @@ export default function DestroyApplyView() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-7 w-7 text-red-300 hover:bg-red-500/15"
+                    className="h-7 w-7 text-red-700 hover:bg-red-50"
                     onClick={() => openConfirm(vol)}
                   >
                     <Trash2 size={14} />
@@ -242,13 +241,13 @@ export default function DestroyApplyView() {
     <div className="space-y-4">
       {confirmTarget && (
         <>
-          <div className="rounded-card border border-red-500/30 bg-red-500/15 p-4">
-            <div className="mb-2 flex items-center gap-2 text-red-300">
+          <div className="rounded-card border border-red-200 bg-red-50 p-4">
+            <div className="mb-2 flex items-center gap-2 text-red-700">
               <AlertTriangle size={18} />
               <span className="text-sm font-semibold">高危操作确认</span>
             </div>
             <div className="space-y-1 text-sm text-slate-body">
-              <div className="font-mono text-xs text-red-300">{confirmTarget.archiveNo}</div>
+              <div className="num text-xs text-red-700">{confirmTarget.archiveNo}</div>
               <div className="font-medium text-slate-title">{confirmTarget.volumeTitle}</div>
             </div>
           </div>
@@ -265,7 +264,7 @@ export default function DestroyApplyView() {
               className={confirmInput && confirmInput !== confirmTarget.archiveNo ? 'border-red-500/40 focus:border-red-500 focus:ring-red-500/30' : ''}
             />
             {confirmInput && confirmInput !== confirmTarget.archiveNo && (
-              <p className="mt-1 text-xs text-red-400">档号输入不一致</p>
+              <p className="mt-1 text-xs text-red-700">档号输入不一致</p>
             )}
           </div>
 
@@ -292,8 +291,7 @@ export default function DestroyApplyView() {
       {/* ── 电脑端：标题 + 检索区合并 ──────────────────────────── */}
       <div className="mb-3 hidden md:block">
         <div className="mb-2 flex items-center gap-2">
-          <FileX size={20} className="text-red-300" />
-          <h2 className="text-xl font-bold text-slate-title">销毁申请</h2>
+          <h2 className="text-xl md:text-2xl font-semibold text-slate-title">销毁申请</h2>
           <ViewModeToggle value={viewMode} onChange={setViewMode} className="ml-auto" />
         </div>
         <div className="rounded-card border border-[var(--color-border-light)] bg-[var(--color-bg-main)] px-4 py-2.5">
@@ -315,7 +313,7 @@ export default function DestroyApplyView() {
 
       {/* ── 手机端标题 ─────────────────────────────────────────── */}
       <PageHeader
-        title={<span className="flex items-center gap-2"><FileX size={22} className="text-red-300" />销毁申请</span>}
+        title={<span className="flex items-center gap-2">销毁申请</span>}
         className="md:hidden"
       />
 
@@ -402,7 +400,7 @@ export default function DestroyApplyView() {
                   >
                     <div className="mb-2 flex items-start justify-between gap-2">
                       <div className="min-w-0 flex-1">
-                        <div className="mb-0.5 font-mono text-[11px] text-[var(--text-faint)] truncate">
+                        <div className="mb-0.5 num text-[11px] text-[var(--text-faint)] truncate">
                           {vol.archiveNo}
                         </div>
                         <div className="text-sm font-semibold text-slate-title line-clamp-2">
@@ -489,7 +487,7 @@ export default function DestroyApplyView() {
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-red-300">
+            <DialogTitle className="flex items-center gap-2 text-red-700">
               <AlertTriangle size={20} />
               确认申请销毁
             </DialogTitle>
@@ -518,7 +516,7 @@ export default function DestroyApplyView() {
       <Drawer open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DrawerContent>
           <DrawerHeader>
-            <DrawerTitle className="flex items-center gap-2 text-red-300">
+            <DrawerTitle className="flex items-center gap-2 text-red-700">
               <AlertTriangle size={20} />
               确认申请销毁
             </DrawerTitle>
