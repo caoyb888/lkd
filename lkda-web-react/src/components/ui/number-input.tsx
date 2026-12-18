@@ -49,6 +49,7 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
         </Button>
         <input
           type="number"
+          inputMode={step % 1 === 0 && (min === undefined || min >= 0) ? 'numeric' : 'decimal'}
           ref={ref}
           value={value}
           min={min}

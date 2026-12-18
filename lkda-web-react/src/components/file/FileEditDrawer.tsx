@@ -3,7 +3,7 @@ import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import * as z from 'zod'
 import { toast } from 'sonner'
-import { Download, Paperclip, X } from 'lucide-react'
+import { Camera, Download, Paperclip, X } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -29,9 +29,15 @@ import { useDictStore } from '@/stores/dictStore'
 import type { ArchiveFileListVO } from '@/types/vo'
 import { KeywordInput, DateStringField, FieldLabel, ErrorText } from './fields'
 import { downloadOriginal } from './download'
-
-/** 电子原文允许的类型（与后端上传规范一致） */
-export const ORIGINAL_ACCEPT = '.pdf,.docx,.xlsx,.zip'
+import { useMobile } from '@/hooks/useMobile'
+import {
+  ORIGINAL_ACCEPT,
+  ORIGINAL_TYPES_DESC,
+  UPLOAD_MAX_MB,
+  checkOriginalFile,
+  formatFileSize,
+  normalizeOriginalFile,
+} from '@/lib/upload'
 
 const fileSchema = z.object({
   fileTitle: z.string().trim().min(1, '请输入文件标题').max(200, '不超过 200 字'),
@@ -102,6 +108,20 @@ export default function FileEditDrawer({
   const [saving, setSaving] = useState(false)
   const [progress, setProgress] = useState<number | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  const cameraRef = useRef<HTMLInputElement>(null)
+  const isMobile = useMobile()
+  const previewUrl = usePreviewUrl(pendingFile)
+
+  function pickFile(picked: File | undefined) {
+    if (!picked) return
+    const f = normalizeOriginalFile(picked)
+    const err = checkOriginalFile(f)
+    if (err) {
+      toast.error(err)
+      return
+    }
+    setPendingFile(f)
+  }
 
   // 每次打开按当前目标重置表单
   useEffect(() => {
@@ -305,18 +325,38 @@ export default function FileEditDrawer({
                 accept={ORIGINAL_ACCEPT}
                 className="hidden"
                 onChange={(e) => {
-                  setPendingFile(e.target.files?.[0] ?? null)
+                  pickFile(e.target.files?.[0])
+                  e.target.value = ''
+                }}
+              />
+              {/* capture 直接调起后置相机；桌面浏览器会忽略该属性 */}
+              <input
+                ref={cameraRef}
+                type="file"
+                accept="image/jpeg,image/png"
+                capture="environment"
+                className="hidden"
+                onChange={(e) => {
+                  pickFile(e.target.files?.[0])
                   e.target.value = ''
                 }}
               />
               {pendingFile ? (
                 <div className="flex items-center gap-2 rounded-btn border border-primary/40 px-3 py-2 text-sm">
-                  <Paperclip size={14} className="shrink-0 text-primary" />
+                  {previewUrl ? (
+                    <img
+                      src={previewUrl}
+                      alt="照片预览"
+                      className="h-12 w-12 shrink-0 rounded object-cover"
+                    />
+                  ) : (
+                    <Paperclip size={14} className="shrink-0 text-primary" />
+                  )}
                   <span className="min-w-0 flex-1 truncate" title={pendingFile.name}>
                     {pendingFile.name}
                   </span>
                   <span className="shrink-0 text-xs text-[var(--text-faint)]">
-                    {(pendingFile.size / 1024 / 1024).toFixed(1)} MB
+                    {formatFileSize(pendingFile.size)}
                   </span>
                   {!saving && (
                     <button
@@ -330,15 +370,30 @@ export default function FileEditDrawer({
                   )}
                 </div>
               ) : (
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="w-full"
-                  onClick={() => inputRef.current?.click()}
-                >
-                  <Paperclip size={14} className="mr-1.5" />
-                  {isEdit && file?.originalPath ? '重新选择（替换原文）' : '选择文件'}
-                </Button>
+                <div className="flex gap-2">
+                  {isMobile && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-11 flex-1"
+                      onClick={() => cameraRef.current?.click()}
+                    >
+                      <Camera size={16} className="mr-1.5" />
+                      拍照
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className={isMobile ? 'h-11 flex-1' : 'w-full'}
+                    onClick={() => inputRef.current?.click()}
+                  >
+                    <Paperclip size={14} className="mr-1.5" />
+                    {isEdit && file?.originalPath
+                      ? isMobile ? '替换原文' : '重新选择（替换原文）'
+                      : '选择文件'}
+                  </Button>
+                </div>
               )}
               {progress !== null && (
                 <div className="mt-2">
@@ -352,7 +407,7 @@ export default function FileEditDrawer({
                 </div>
               )}
               <p className="mt-1 text-[11px] text-[var(--text-faint)]">
-                支持 PDF、Word（docx）、Excel（xlsx）、ZIP；保存后上传
+                支持 {ORIGINAL_TYPES_DESC}，单个不超过 {UPLOAD_MAX_MB} MB；保存后上传
               </p>
             </div>
 
@@ -379,4 +434,19 @@ export default function FileEditDrawer({
       </DrawerContent>
     </Drawer>
   )
+}
+
+/** 所选文件是图片时生成本地预览地址，切换或卸载时释放 */
+function usePreviewUrl(file: File | null): string | null {
+  const [url, setUrl] = useState<string | null>(null)
+  useEffect(() => {
+    if (!file || !file.type.startsWith('image/')) {
+      setUrl(null)
+      return
+    }
+    const u = URL.createObjectURL(file)
+    setUrl(u)
+    return () => URL.revokeObjectURL(u)
+  }, [file])
+  return url
 }

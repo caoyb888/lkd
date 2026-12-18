@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Download, Loader2, Paperclip } from 'lucide-react'
+import { Download, Eye, Loader2, Paperclip } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -13,7 +13,8 @@ import {
 } from '@/components/ui/drawer'
 import { FileApi, originalDisplayName } from '@/api/file'
 import { useDictStore } from '@/stores/dictStore'
-import { downloadOriginal } from './download'
+import { downloadOriginal, viewOriginal } from './download'
+import { canPreview } from '@/lib/blob'
 
 interface FileDetailDrawerProps {
   open: boolean
@@ -81,6 +82,16 @@ export default function FileDetailDrawer({ open, onOpenChange, target }: FileDet
                     <span className="min-w-0 flex-1 truncate text-sm" title={originalDisplayName(d.originalPath)}>
                       {originalDisplayName(d.originalPath)}
                     </span>
+                    {canPreview(d.originalPath) && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => viewOriginal(d.recordId, d.year, d.originalPath)}
+                      >
+                        <Eye size={14} />
+                        查看
+                      </Button>
+                    )}
                     <Button size="sm" loading={downloading} onClick={handleDownload}>
                       <Download size={14} />
                       下载

@@ -1,6 +1,6 @@
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { GripVertical, Trash2, Edit3, Paperclip } from 'lucide-react'
+import { GripVertical, Trash2, Edit3, Paperclip, ArrowUp, ArrowDown } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { TableCell } from '@/components/ui/table'
@@ -126,42 +126,73 @@ export function SortableTableRow({ file, canEdit, onView, onEdit, onDelete }: It
   )
 }
 
-/* ── 可拖拽卡片 ─────────────────────────────────────────────── */
-export function SortableCard({ file, canEdit, onView, onEdit, onDelete }: ItemProps) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: file.recordId })
+/* ── 卡片 ───────────────────────────────────────────────────── */
+interface CardProps extends ItemProps {
+  /**
+   * 显示"上移/下移"按钮（手机端，触摸拖拽容易误触）。
+   * 第一项不传 onMoveUp、最后一项不传 onMoveDown 时按钮置灰。
+   */
+  moveButtons?: boolean
+  onMoveUp?: () => void
+  onMoveDown?: () => void
+  /** 拖拽手柄（SortableCard 传入） */
+  dragHandle?: React.ReactNode
+  dragging?: boolean
+  nodeRef?: (el: HTMLElement | null) => void
+  style?: React.CSSProperties
+}
 
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-  }
+/** 可拖拽卡片（电脑端卡片视图） */
+export function SortableCard(props: ItemProps) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: props.file.recordId,
+  })
+  return (
+    <FileCard
+      {...props}
+      nodeRef={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      dragging={isDragging}
+      dragHandle={
+        <div
+          {...attributes}
+          {...listeners}
+          className="shrink-0 cursor-grab text-[var(--text-faint)] hover:text-primary active:cursor-grabbing"
+        >
+          <GripVertical size={18} />
+        </div>
+      }
+    />
+  )
+}
 
+/** 普通卡片（手机端，用上移/下移排序） */
+export function FileCard({
+  file,
+  canEdit,
+  onView,
+  onEdit,
+  onDelete,
+  moveButtons,
+  onMoveUp,
+  onMoveDown,
+  dragHandle,
+  dragging,
+  nodeRef,
+  style,
+}: CardProps) {
   return (
     <div
-      ref={setNodeRef}
+      ref={nodeRef}
       style={{ ...style, contain: 'layout paint' }}
       className={cn(
         'rounded-card border border-[var(--color-border-light)] bg-[var(--color-bg-main)] p-4 shadow-card',
-        isDragging && 'opacity-60 ring-2 ring-primary/30'
+        dragging && 'opacity-60 ring-2 ring-primary/30'
       )}
     >
       <div className="mb-2 flex items-start justify-between gap-2">
         <div className="flex items-center gap-2">
-          {canEdit && (
-            <div
-              {...attributes}
-              {...listeners}
-              className="shrink-0 cursor-grab text-[var(--text-faint)] hover:text-primary active:cursor-grabbing"
-            >
-              <GripVertical size={18} />
-            </div>
-          )}
+          {canEdit && dragHandle}
           <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
             {file.seqNo}
           </span>
@@ -208,10 +239,34 @@ export function SortableCard({ file, canEdit, onView, onEdit, onDelete }: ItemPr
 
       {canEdit && (
         <div className="flex items-center gap-2 border-t border-[var(--color-border-light)] pt-2.5">
+          {moveButtons && (
+            <>
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-9 w-9 shrink-0"
+                aria-label="上移"
+                disabled={!onMoveUp}
+                onClick={onMoveUp}
+              >
+                <ArrowUp size={15} />
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-9 w-9 shrink-0"
+                aria-label="下移"
+                disabled={!onMoveDown}
+                onClick={onMoveDown}
+              >
+                <ArrowDown size={15} />
+              </Button>
+            </>
+          )}
           <Button
             variant="outline"
             size="sm"
-            className="flex-1 h-8 text-xs"
+            className={cn('flex-1 text-xs', moveButtons ? 'h-9' : 'h-8')}
             onClick={() => onEdit(file)}
           >
             <Edit3 size={13} className="mr-1" />
@@ -220,7 +275,10 @@ export function SortableCard({ file, canEdit, onView, onEdit, onDelete }: ItemPr
           <Button
             variant="outline"
             size="sm"
-            className="flex-1 h-8 text-xs border-red-500/30 text-red-400 hover:bg-red-500/15"
+            className={cn(
+              'flex-1 text-xs border-red-500/30 text-red-400 hover:bg-red-500/15',
+              moveButtons ? 'h-9' : 'h-8'
+            )}
             onClick={() => onDelete(file)}
           >
             <Trash2 size={13} className="mr-1" />

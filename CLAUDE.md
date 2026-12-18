@@ -190,7 +190,9 @@ log.info("[AUDIT-DESTROY] 操作用户ID: {}, 操作人: {}, 业务类型: 销�
 
 ### 文件上传
 
-- 只允许：`.pdf`、`.docx`、`.xlsx`、`.zip`
+- 只允许：`.pdf`、`.docx`、`.xlsx`、`.zip`、`.jpg` / `.jpeg`、`.png`（手机拍照归档）
+- 后端 `UploadFileValidator` 强制校验：扩展名在白名单内，且文件头魔数与扩展名一致（防止改后缀上传）；前端 `lib/upload.ts` 只做提前提示，两处白名单保持一致
+- 大小上限 `UPLOAD_MAX_SIZE`（默认 100MB），前端 `VITE_UPLOAD_MAX_MB` 与之保持一致
 - 文件名存储规则：`UUID.randomUUID() + "_" + originalFilename`
 - 上传文件**严禁**放置于 Web 运行根目录，必须存储于独立静态资源目录并通过 Nginx 只读代理。
 

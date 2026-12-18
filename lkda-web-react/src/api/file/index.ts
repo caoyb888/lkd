@@ -1,4 +1,5 @@
 import { Http } from '@/lib/http'
+import { unwrapBlob } from '@/lib/blob'
 import type { ArchiveFileListVO, ArchiveFileDetailVO } from '@/types/vo'
 
 /** 与后端 ArchiveFileSaveDTO 对齐：以档号 + 年度关联案卷 */
@@ -80,15 +81,6 @@ export const FileApi = {
       responseType: 'blob',
       timeout: ORIGINAL_TIMEOUT,
     })
-    if (blob.type.includes('application/json')) {
-      let msg = '下载失败'
-      try {
-        msg = (JSON.parse(await blob.text()) as { msg?: string }).msg || msg
-      } catch {
-        // 保持默认提示
-      }
-      throw new Error(msg)
-    }
-    return blob
+    return unwrapBlob(blob)
   },
 }

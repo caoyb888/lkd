@@ -1,6 +1,5 @@
 import { useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
 import {
   useReactTable,
   getCoreRowModel,
@@ -25,7 +24,9 @@ import {
 import PageHeader from '@/components/PageHeader'
 import ViewModeToggle from '@/components/ViewModeToggle'
 import { useViewMode } from '@/hooks/useViewMode'
-import { VirtualCardList } from '@/components/VirtualCardList'
+import PullToRefresh from '@/components/PullToRefresh'
+import LoadMoreSentinel from '@/components/LoadMoreSentinel'
+import { usePagedList } from '@/hooks/usePagedList'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -127,17 +128,21 @@ export default function VolumeListView() {
   const categoryL2Options = dictStore.getItems('category_l2')
 
   /* ── 数据查询 ─────────────────────────────────────────────── */
-  const { data: pageData, isLoading } = useQuery({
-    queryKey: ['volume', 'page', query],
-    queryFn: () =>
-      VolumeApi.page({
-        ...query,
-        keyword: query.keyword || undefined,
-      }),
+  // 筛选条件（不含页码）；页码由 usePagedList 管理，筛选变化时回到第 1 页
+  const filters = useMemo(() => {
+    const { current: _c, size: _s, ...rest } = query
+    void _c
+    void _s
+    return { ...rest, keyword: rest.keyword || undefined }
+  }, [query])
+  const list = usePagedList({
+    queryKey: ['volume', 'page', filters],
+    fetchPage: (current, size) => VolumeApi.page({ ...filters, current, size }),
+    pageSize: PAGE_SIZE,
+    getKey: (v) => `${v.recordId}-${v.year}`,
   })
-
-  const records = pageData?.records ?? []
-  const totalPages = Math.ceil((pageData?.total ?? 0) / PAGE_SIZE)
+  const { records, isLoading, totalPages } = list
+  const currentPage = list.page
 
   /* ── 表格 ─────────────────────────────────────────────────── */
   const columnHelper = createColumnHelper<ArchiveVolumeListVO>()
@@ -149,7 +154,7 @@ export default function VolumeListView() {
         header: '序号',
         cell: ({ row }) => (
           <span className="text-xs text-[var(--text-faint)] tabular-nums">
-            {((query.current ?? 1) - 1) * PAGE_SIZE + row.index + 1}
+            {(currentPage - 1) * PAGE_SIZE + row.index + 1}
           </span>
         ),
       }),
@@ -282,7 +287,7 @@ export default function VolumeListView() {
         },
       }),
     ],
-    [query.current]
+    [currentPage]
   )
 
   const table = useReactTable({
@@ -294,6 +299,7 @@ export default function VolumeListView() {
   /* ── 事件处理 ─────────────────────────────────────────────── */
   function handleSearch() {
     setQuery((prev) => ({ ...prev, current: 1 }))
+    list.setPage(1)
   }
 
   function handleReset() {
@@ -587,7 +593,7 @@ export default function VolumeListView() {
         {/* 统计栏 */}
         <div className="flex items-center justify-between border-b border-[var(--color-border-light)] px-5 py-3">
           <span className="text-sm text-slate-body">
-            共 <strong className="text-primary-dark">{pageData?.total ?? 0}</strong> 条记录
+            共 <strong className="text-primary-dark">{list.total}</strong> 条记录
           </span>
         </div>
 
@@ -707,127 +713,122 @@ export default function VolumeListView() {
           </div>
         )}
 
-        {/* 手机端卡片列表（始终卡片，无视图切换）—— 使用虚拟滚动优化长列表性能 */}
-        <div
-          className="md:hidden p-3 overscroll-contain"
-          style={{ height: 'calc(100dvh - 200px)' }}
-        >
-          <VirtualCardList
-            items={records}
-            estimateSize={190}
-            overscan={4}
-            className="h-full"
-            loading={isLoading}
-            loadingSkeleton={
+        {/* 手机端卡片列表（始终卡片）：下拉刷新，滚动到底自动加载 */}
+        {list.isMobile && (
+          <PullToRefresh onRefresh={list.refresh} className="p-3">
+            {isLoading ? (
               <div className="space-y-3">
                 {Array.from({ length: 4 }).map((_, i) => (
                   <div key={i} className="h-44 animate-pulse rounded-card bg-[var(--color-bg-soft)]" />
                 ))}
               </div>
-            }
-            emptyState={<EmptyState description="暂无案卷数据，试试调整检索条件" />}
-            renderItem={(vol, idx) => (
-              <div
-                className={cn(
-                  'rounded-card border border-[var(--color-border-light)] bg-[var(--color-bg-main)] p-4 shadow-card active:scale-[0.99] transition-transform',
-                  idx < records.length - 1 && 'mb-3'
-                )}
-                onClick={() => goDetail(vol)}
-              >
-                <div className="mb-2 flex items-start justify-between gap-2">
-                  <div className="min-w-0 flex-1">
-                    <div className="mb-0.5 flex items-center gap-2">
-                      <span className="inline-flex h-4 min-w-[1.25rem] items-center justify-center rounded bg-[var(--color-bg-soft)] px-1 text-[10px] font-medium tabular-nums text-[var(--text-faint)]">
-                        {((query.current ?? 1) - 1) * PAGE_SIZE + idx + 1}
-                      </span>
-                      <span className="font-mono text-[11px] text-[var(--text-faint)] truncate">
-                        {vol.archiveNo}
-                      </span>
-                    </div>
-                    <div className="text-sm font-semibold text-slate-title line-clamp-2">
-                      {vol.volumeTitle}
-                    </div>
-                  </div>
-                  <StatusTag type="archive" value={archiveStatusValue(vol)} />
-                </div>
-
-                <div className="mb-3 grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs text-slate-body">
-                  <div className="flex justify-between">
-                    <span className="text-[var(--text-faint)]">年度</span>
-                    <span>{vol.year} 年</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-[var(--text-faint)]">在库</span>
-                    <StatusTag type="stock" value={vol.inStock} />
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-[var(--text-faint)]">一级类目</span>
-                    <span className="truncate text-right">{vol.categoryL1Label || vol.categoryL1 || '—'}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-[var(--text-faint)]">密级</span>
-                    <span className="truncate text-right">{vol.securityLevelLabel || vol.securityLevel || '—'}</span>
-                  </div>
-                  <div className="flex justify-between col-span-2">
-                    <span className="text-[var(--text-faint)]">保管期限</span>
-                    <span>{vol.retentionPeriodLabel || vol.retentionPeriod || '—'}</span>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 border-t border-[var(--color-border-light)] pt-2.5">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="flex-1 h-8 text-xs"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      goDetail(vol)
-                    }}
+            ) : records.length === 0 ? (
+              <EmptyState description="暂无案卷数据，试试调整检索条件" />
+            ) : (
+              <div className="space-y-3">
+                {records.map((vol, idx) => (
+                  <div
+                    key={`${vol.recordId}-${vol.year}`}
+                    className="rounded-card border border-[var(--color-border-light)] bg-[var(--color-bg-main)] p-4 shadow-card active:scale-[0.99] transition-transform"
+                    onClick={() => goDetail(vol)}
                   >
-                    <Eye size={13} className="mr-1" />
-                    查看
-                  </Button>
-                  {vol.status === 0 && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="flex-1 h-8 text-xs"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        goEdit(vol)
-                      }}
-                    >
-                      <Edit3 size={13} className="mr-1" />
-                      编辑
-                    </Button>
-                  )}
-                  {vol.status === 3 && vol.inStock === 1 && (
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      className="flex-1 h-8 text-xs"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        goBorrow(vol)
-                      }}
-                    >
-                      <BookOpen size={13} className="mr-1" />
-                      借阅
-                    </Button>
-                  )}
-                </div>
+                    <div className="mb-2 flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="mb-0.5 flex items-center gap-2">
+                          <span className="inline-flex h-4 min-w-[1.25rem] items-center justify-center rounded bg-[var(--color-bg-soft)] px-1 text-[10px] font-medium tabular-nums text-[var(--text-faint)]">
+                            {idx + 1}
+                          </span>
+                          <span className="font-mono text-[11px] text-[var(--text-faint)] truncate">
+                            {vol.archiveNo}
+                          </span>
+                        </div>
+                        <div className="text-sm font-semibold text-slate-title line-clamp-2">
+                          {vol.volumeTitle}
+                        </div>
+                      </div>
+                      <StatusTag type="archive" value={archiveStatusValue(vol)} />
+                    </div>
+
+                    <div className="mb-3 grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs text-slate-body">
+                      <div className="flex justify-between">
+                        <span className="text-[var(--text-faint)]">年度</span>
+                        <span>{vol.year} 年</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-[var(--text-faint)]">在库</span>
+                        <StatusTag type="stock" value={vol.inStock} />
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-[var(--text-faint)]">一级类目</span>
+                        <span className="truncate text-right">{vol.categoryL1Label || vol.categoryL1 || '—'}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-[var(--text-faint)]">密级</span>
+                        <span className="truncate text-right">{vol.securityLevelLabel || vol.securityLevel || '—'}</span>
+                      </div>
+                      <div className="flex justify-between col-span-2">
+                        <span className="text-[var(--text-faint)]">保管期限</span>
+                        <span>{vol.retentionPeriodLabel || vol.retentionPeriod || '—'}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 border-t border-[var(--color-border-light)] pt-2.5">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="flex-1 h-8 text-xs"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          goDetail(vol)
+                        }}
+                      >
+                        <Eye size={13} className="mr-1" />
+                        查看
+                      </Button>
+                      {vol.status === 0 && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="flex-1 h-8 text-xs"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            goEdit(vol)
+                          }}
+                        >
+                          <Edit3 size={13} className="mr-1" />
+                          编辑
+                        </Button>
+                      )}
+                      {vol.status === 3 && vol.inStock === 1 && (
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          className="flex-1 h-8 text-xs"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            goBorrow(vol)
+                          }}
+                        >
+                          <BookOpen size={13} className="mr-1" />
+                          借阅
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+                <LoadMoreSentinel hasMore={list.hasMore} loading={list.loadingMore} onLoadMore={list.loadMore} />
               </div>
             )}
-          />
-        </div>
+          </PullToRefresh>
+        )}
 
         {/* 分页 */}
-        {totalPages > 1 && (
+        {!list.isMobile && totalPages > 1 && (
           <div className="border-t border-[var(--color-border-light)] px-5 py-4">
             <Pagination
-              current={query.current ?? 1}
+              current={currentPage}
               total={totalPages}
-              onChange={(p) => setQuery((prev) => ({ ...prev, current: p }))}
+              onChange={list.setPage}
             />
           </div>
         )}

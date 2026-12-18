@@ -4,6 +4,7 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "description": "通用档案管理：案卷与卷内文件编目、借阅、审批",
   "background_color": "#0f172a",
   "theme_color": "#0EA5A4",
   "lang": "zh-CN",

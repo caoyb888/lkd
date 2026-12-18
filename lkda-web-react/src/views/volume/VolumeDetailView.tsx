@@ -38,6 +38,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { useDictStore } from '@/stores/dictStore'
 import type { ArchiveVolumeDetailVO, ApproveLogVO } from '@/types/vo'
 import { cn } from '@/lib/utils'
+import BottomActionBar from '@/components/BottomActionBar'
 
 /* ── 常量 ───────────────────────────────────────────────────── */
 const STEPS = [
@@ -564,7 +565,7 @@ export default function VolumeDetailView() {
       </Tabs>
 
       {/* ── 底部操作栏（手机端） ──────────────────────────────────── */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--color-border-light)] bg-[var(--color-bg-main)] px-4 py-3 shadow-[0_-2px_8px_rgba(0,0,0,0.04)] md:hidden">
+      <BottomActionBar className="md:hidden">
         <div className="flex items-center justify-between gap-3">
           <Button variant="outline" onClick={() => navigate(-1)}>
             <ArrowLeft size={16} className="mr-1.5" />
@@ -640,7 +641,7 @@ export default function VolumeDetailView() {
             </Popover>
           </div>
         </div>
-      </div>
+      </BottomActionBar>
     </div>
   )
 }

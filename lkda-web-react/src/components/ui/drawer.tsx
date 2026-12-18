@@ -20,7 +20,7 @@ const DrawerContent = React.forwardRef<
         // Desktop: slide from right
         'md:right-0 md:top-0 md:h-full md:w-[400px] md:rounded-l-card md:border-l md:data-[state=closed]:slide-out-to-right md:data-[state=open]:slide-in-from-right',
         // Mobile: slide from bottom (full screen)
-        'max-md:inset-x-0 max-md:bottom-0 max-md:top-12 max-md:rounded-t-card max-md:border-t max-md:data-[state=closed]:slide-out-to-bottom max-md:data-[state=open]:slide-in-from-bottom',
+        'max-md:inset-x-0 max-md:bottom-0 max-md:top-[calc(3rem+env(safe-area-inset-top))] max-md:pb-[env(safe-area-inset-bottom)] max-md:rounded-t-card max-md:border-t max-md:data-[state=closed]:slide-out-to-bottom max-md:data-[state=open]:slide-in-from-bottom',
         'flex flex-col',
         className
       )}
@@ -46,11 +46,12 @@ const DrawerHeader = ({
 )
 DrawerHeader.displayName = 'DrawerHeader'
 
+/** 用 Radix 的 Title，读屏软件能识别抽屉标题（否则 Radix 会在控制台告警） */
 const DrawerTitle = ({
   className,
   ...props
-}: React.HTMLAttributes<HTMLHeadingElement>) => (
-  <h3
+}: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>) => (
+  <DialogPrimitive.Title
     className={cn(
       'text-lg font-semibold text-[var(--color-slate-title)]',
       className

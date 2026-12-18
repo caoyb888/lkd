@@ -95,7 +95,7 @@ export default function MobileDrawer({ open, onClose }: MobileDrawerProps) {
       {/* Drawer */}
       <div
         className={cn(
-          'fixed top-0 left-0 bottom-0 w-[260px] bg-[var(--color-bg-aside)] z-[70] transform transition-transform duration-300 lg:hidden flex flex-col',
+          'fixed top-0 left-0 bottom-0 w-[260px] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] bg-[var(--color-bg-aside)] z-[70] transform transition-transform duration-300 lg:hidden flex flex-col',
           open ? 'translate-x-0' : '-translate-x-full'
         )}
       >

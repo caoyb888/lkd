@@ -1,5 +1,4 @@
 import { useState, useMemo } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import {
   useReactTable,
   getCoreRowModel,
@@ -54,6 +53,9 @@ import {
   TableCell,
 } from '@/components/ui/table'
 import Pagination from '@/components/ui/pagination'
+import PullToRefresh from '@/components/PullToRefresh'
+import LoadMoreSentinel from '@/components/LoadMoreSentinel'
+import { usePagedList } from '@/hooks/usePagedList'
 import EmptyState from '@/components/EmptyState'
 import StatusTag from '@/components/StatusTag'
 import { BorrowApi, type BorrowQueryDTO } from '@/api/borrow'
@@ -168,13 +170,20 @@ export default function BorrowMyView() {
   const [selected, setSelected] = useState<BorrowVO | null>(null)
 
   /* ── 数据查询 ─────────────────────────────────────────────── */
-  const { data: pageData, isLoading } = useQuery({
-    queryKey: ['borrow', 'my', query],
-    queryFn: () => BorrowApi.myList(query),
+  // 筛选条件（不含页码）；电脑端分页，手机端滚动加载
+  const filters = useMemo(() => {
+    const { current: _c, size: _s, ...rest } = query
+    void _c
+    void _s
+    return rest
+  }, [query])
+  const list = usePagedList({
+    queryKey: ['borrow', 'my', filters],
+    fetchPage: (current, size) => BorrowApi.myList({ ...filters, current, size }),
+    pageSize: PAGE_SIZE,
+    getKey: (b) => b.borrowId,
   })
-
-  const records = pageData?.records ?? []
-  const totalPages = Math.ceil((pageData?.total ?? 0) / PAGE_SIZE)
+  const { records, isLoading, totalPages } = list
 
   /* ── 打开详情 ─────────────────────────────────────────────── */
   function openDetail(borrow: BorrowVO) {
@@ -267,6 +276,7 @@ export default function BorrowMyView() {
   /* ── 事件处理 ─────────────────────────────────────────────── */
   function handleSearch() {
     setQuery((prev) => ({ ...prev, current: 1 }))
+    list.setPage(1)
   }
 
   function handleReset() {
@@ -372,7 +382,7 @@ export default function BorrowMyView() {
         {/* 统计栏 */}
         <div className="flex items-center justify-between border-b border-[var(--color-border-light)] px-5 py-3">
           <span className="text-sm text-slate-body">
-            共 <strong className="text-primary-dark">{pageData?.total ?? 0}</strong> 条记录
+            共 <strong className="text-primary-dark">{list.total}</strong> 条记录
           </span>
         </div>
 
@@ -418,8 +428,12 @@ export default function BorrowMyView() {
           )}
         </div>
 
-        {/* 手机端卡片列表 */}
-        <div className={cn('grid grid-cols-1 gap-3 p-3', viewMode === 'card' ? 'md:grid-cols-2 lg:grid-cols-3' : 'md:hidden')}>
+        {/* 卡片列表（手机端始终显示；电脑端在卡片视图下显示） */}
+        <PullToRefresh
+          onRefresh={list.refresh}
+          enabled={list.isMobile}
+          className={cn('grid grid-cols-1 gap-3 p-3', viewMode === 'card' ? 'md:grid-cols-2 lg:grid-cols-3' : 'md:hidden')}
+        >
           {isLoading
             ? Array.from({ length: 4 }).map((_, i) => (
                 <div key={i} className="h-48 animate-pulse rounded-card bg-[var(--color-bg-soft)]" />
@@ -494,15 +508,18 @@ export default function BorrowMyView() {
                     </div>
                   )
                 })}
-        </div>
+          {list.isMobile && records.length > 0 && (
+            <LoadMoreSentinel hasMore={list.hasMore} loading={list.loadingMore} onLoadMore={list.loadMore} />
+          )}
+        </PullToRefresh>
 
-        {/* 分页 */}
-        {totalPages > 1 && (
+        {/* 分页（电脑端） */}
+        {!list.isMobile && totalPages > 1 && (
           <div className="border-t border-[var(--color-border-light)] px-5 py-4">
             <Pagination
-              current={query.current ?? 1}
+              current={list.page}
               total={totalPages}
-              onChange={(p) => setQuery((prev) => ({ ...prev, current: p }))}
+              onChange={list.setPage}
             />
           </div>
         )}

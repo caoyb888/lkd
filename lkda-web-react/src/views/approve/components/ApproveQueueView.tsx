@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   useReactTable,
   getCoreRowModel,
@@ -55,6 +55,9 @@ import {
   TableCell,
 } from '@/components/ui/table'
 import Pagination from '@/components/ui/pagination'
+import PullToRefresh from '@/components/PullToRefresh'
+import LoadMoreSentinel from '@/components/LoadMoreSentinel'
+import { usePagedList } from '@/hooks/usePagedList'
 import EmptyState from '@/components/EmptyState'
 import StatusTag from '@/components/StatusTag'
 import type { ApproveQueryDTO, ApproveActionDTO } from '@/api/approve'
@@ -113,15 +116,23 @@ export default function ApproveQueueView({
   const [selected, setSelected] = useState<ArchiveVolumeListVO | null>(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [opinion, setOpinion] = useState('')
+  /** review：通过/退回都可选（电脑端）；back：只填退回原因（手机端卡片上的"退回"） */
+  const [drawerMode, setDrawerMode] = useState<'review' | 'back'>('review')
 
-  /* ── 数据查询 ─────────────────────────────────────────────── */
-  const { data: pageData, isLoading } = useQuery({
-    queryKey: [queryKeyPrefix, 'list', query],
-    queryFn: () => fetchList(query),
+  /* ── 数据查询（电脑端分页，手机端滚动加载）─────────────────── */
+  const filters = useMemo(() => {
+    const { current: _c, size: _s, ...rest } = query
+    void _c
+    void _s
+    return rest
+  }, [query])
+  const list = usePagedList({
+    queryKey: [queryKeyPrefix, 'list', filters],
+    fetchPage: (current, size) => fetchList({ ...filters, current, size }),
+    pageSize: PAGE_SIZE,
+    getKey: (v) => `${v.recordId}-${v.year}`,
   })
-
-  const records = pageData?.records ?? []
-  const totalPages = Math.ceil((pageData?.total ?? 0) / PAGE_SIZE)
+  const { records, isLoading, totalPages } = list
 
   /* ── 审批Mutation ─────────────────────────────────────────── */
   const approveMutation = useMutation({
@@ -164,11 +175,22 @@ export default function ApproveQueueView({
     })
   }
 
-  function openDrawer(vol: ArchiveVolumeListVO) {
+  function openDrawer(vol: ArchiveVolumeListVO, mode: 'review' | 'back' = 'review') {
     setSelected(vol)
     setOpinion('')
+    setDrawerMode(mode)
     setDrawerOpen(true)
   }
+
+  /** 手机端卡片上直接"通过"：意见选填，确认后提交 */
+  function quickPass(vol: ArchiveVolumeListVO) {
+    if (!window.confirm(`确认${passLabel}「${vol.volumeTitle}」？`)) return
+    approveMutation.mutate({ recordId: vol.recordId, year: vol.year, action: 'PASS' })
+  }
+  const busyKey =
+    approveMutation.isPending && approveMutation.variables
+      ? `${approveMutation.variables.recordId}-${approveMutation.variables.year}`
+      : null
 
   function goDetail(vol: ArchiveVolumeListVO, e?: React.MouseEvent) {
     e?.stopPropagation()
@@ -275,6 +297,7 @@ export default function ApproveQueueView({
   /* ── 事件处理 ─────────────────────────────────────────────── */
   function handleSearch() {
     setQuery((prev) => ({ ...prev, current: 1 }))
+    list.setPage(1)
   }
 
   function handleReset() {
@@ -377,7 +400,7 @@ export default function ApproveQueueView({
         {/* 统计栏 */}
         <div className="flex items-center justify-between border-b border-[var(--color-border-light)] px-5 py-3">
           <span className="text-sm text-slate-body">
-            共 <strong className="text-primary-dark">{pageData?.total ?? 0}</strong> 条记录
+            共 <strong className="text-primary-dark">{list.total}</strong> 条记录
           </span>
         </div>
 
@@ -423,8 +446,12 @@ export default function ApproveQueueView({
           )}
         </div>
 
-        {/* 手机端卡片列表 */}
-        <div className={cn('grid grid-cols-1 gap-3 p-3', viewMode === 'card' ? 'md:grid-cols-2 lg:grid-cols-3' : 'md:hidden')}>
+        {/* 卡片列表（手机端始终显示；电脑端在卡片视图下显示） */}
+        <PullToRefresh
+          onRefresh={list.refresh}
+          enabled={list.isMobile}
+          className={cn('grid grid-cols-1 gap-3 p-3', viewMode === 'card' ? 'md:grid-cols-2 lg:grid-cols-3' : 'md:hidden')}
+        >
           {isLoading
             ? Array.from({ length: 4 }).map((_, i) => (
                 <div key={i} className="h-40 animate-pulse rounded-card bg-[var(--color-bg-soft)]" />
@@ -467,36 +494,73 @@ export default function ApproveQueueView({
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 border-t border-[var(--color-border-light)] pt-2.5">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="flex-1 h-8 text-xs"
-                        onClick={() => goDetail(vol)}
-                      >
-                        <Eye size={13} className="mr-1" />
-                        查看
-                      </Button>
-                      <Button
-                        size="sm"
-                        className="flex-1 h-8 text-xs"
-                        onClick={() => openDrawer(vol)}
-                      >
-                        <FileCheck size={13} className="mr-1" />
-                        审批
-                      </Button>
-                    </div>
+                    {list.isMobile ? (
+                      <div className="grid grid-cols-3 gap-2 border-t border-[var(--color-border-light)] pt-2.5">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-10 text-xs"
+                          onClick={() => goDetail(vol)}
+                        >
+                          <Eye size={14} className="mr-1" />
+                          查看
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-10 text-xs text-slate-body"
+                          disabled={!!busyKey}
+                          onClick={() => openDrawer(vol, 'back')}
+                        >
+                          <RotateCcw size={14} className="mr-1" />
+                          {backLabel}
+                        </Button>
+                        <Button
+                          size="sm"
+                          className="h-10 text-xs"
+                          disabled={!!busyKey && busyKey !== `${vol.recordId}-${vol.year}`}
+                          loading={busyKey === `${vol.recordId}-${vol.year}` && !drawerOpen}
+                          onClick={() => quickPass(vol)}
+                        >
+                          <CheckCircle2 size={14} className="mr-1" />
+                          {passLabel}
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2 border-t border-[var(--color-border-light)] pt-2.5">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="flex-1 h-8 text-xs"
+                          onClick={() => goDetail(vol)}
+                        >
+                          <Eye size={13} className="mr-1" />
+                          查看
+                        </Button>
+                        <Button
+                          size="sm"
+                          className="flex-1 h-8 text-xs"
+                          onClick={() => openDrawer(vol)}
+                        >
+                          <FileCheck size={13} className="mr-1" />
+                          审批
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 ))}
-        </div>
+          {list.isMobile && records.length > 0 && (
+            <LoadMoreSentinel hasMore={list.hasMore} loading={list.loadingMore} onLoadMore={list.loadMore} />
+          )}
+        </PullToRefresh>
 
-        {/* 分页 */}
-        {totalPages > 1 && (
+        {/* 分页（电脑端） */}
+        {!list.isMobile && totalPages > 1 && (
           <div className="border-t border-[var(--color-border-light)] px-5 py-4">
             <Pagination
-              current={query.current ?? 1}
+              current={list.page}
               total={totalPages}
-              onChange={(p) => setQuery((prev) => ({ ...prev, current: p }))}
+              onChange={list.setPage}
             />
           </div>
         )}
@@ -577,13 +641,16 @@ export default function ApproveQueueView({
                 {/* 审批意见 */}
                 <div>
                   <label className="mb-1.5 block text-sm font-medium text-slate-title">
-                    审批意见
-                    <span className="ml-1 text-xs font-normal text-[var(--text-faint)]">（退回时必填）</span>
+                    {drawerMode === 'back' ? `${backLabel}原因` : '审批意见'}
+                    <span className="ml-1 text-xs font-normal text-[var(--text-faint)]">
+                      {drawerMode === 'back' ? '（必填）' : '（退回时必填）'}
+                    </span>
                   </label>
                   <textarea
                     value={opinion}
                     onChange={(e) => setOpinion(e.target.value)}
-                    placeholder="请填写审批意见..."
+                    placeholder={drawerMode === 'back' ? '请说明退回原因，立卷人会看到' : '请填写审批意见...'}
+                    autoFocus={drawerMode === 'back'}
                     rows={4}
                     className={cn(
                       'w-full resize-none rounded-btn border border-[var(--color-border-light)] bg-[var(--color-bg-main)] px-3 py-2.5 text-sm text-[var(--color-slate-title)] placeholder:text-[var(--text-faint)] focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary'
@@ -599,19 +666,22 @@ export default function ApproveQueueView({
               variant="outline"
               className="max-md:flex-1 text-slate-body"
               onClick={handleBack}
-              disabled={approveMutation.isPending}
+              disabled={approveMutation.isPending && drawerMode === 'review'}
+              loading={approveMutation.isPending && drawerMode === 'back'}
             >
               <RotateCcw size={16} className="mr-1.5" />
               {backLabel}
             </Button>
-            <Button
-              className="max-md:flex-1"
-              loading={approveMutation.isPending}
-              onClick={handlePass}
-            >
-              <CheckCircle2 size={16} className="mr-1.5" />
-              {passLabel}
-            </Button>
+            {drawerMode === 'review' && (
+              <Button
+                className="max-md:flex-1"
+                loading={approveMutation.isPending}
+                onClick={handlePass}
+              >
+                <CheckCircle2 size={16} className="mr-1.5" />
+                {passLabel}
+              </Button>
+            )}
           </DrawerFooter>
         </DrawerContent>
       </Drawer>

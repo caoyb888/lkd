@@ -1,5 +1,7 @@
 import { useLocation, useNavigate } from 'react-router-dom'
 import { cn } from '@/lib/utils'
+import { useUiStore } from '@/stores/uiStore'
+import { useVisualViewport } from '@/hooks/useVisualViewport'
 import {
   LayoutDashboard,
   FolderOpen,
@@ -20,13 +22,19 @@ export default function BottomNav() {
   const navigate = useNavigate()
   const location = useLocation()
 
+  const hasActionBar = useUiStore((s) => s.actionBars > 0)
+  const keyboardHeight = useVisualViewport()
+
+  // 页面有底部操作栏、或键盘弹起时不显示导航，避免遮挡
+  if (hasActionBar || keyboardHeight > 0) return null
+
   const isActive = (path: string) => {
     if (path === '/') return location.pathname === '/'
     return location.pathname.startsWith(path)
   }
 
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 right-0 h-14 bg-[var(--color-bg-main)] border-t border-[var(--color-border-light)] flex items-center justify-around z-50 pb-[env(safe-area-inset-bottom)]">
+    <nav className="md:hidden fixed bottom-0 left-0 right-0 h-[calc(3.5rem+env(safe-area-inset-bottom))] bg-[var(--color-bg-main)] border-t border-[var(--color-border-light)] flex items-start justify-around z-50 pb-[env(safe-area-inset-bottom)]">
       {navItems.map((item) => {
         const Icon = item.icon
         const active = isActive(item.path)
@@ -35,7 +43,7 @@ export default function BottomNav() {
             key={item.path}
             onClick={() => navigate(item.path)}
             className={cn(
-              'flex flex-col items-center justify-center gap-0.5 flex-1 h-full transition-colors',
+              'flex flex-col items-center justify-center gap-0.5 flex-1 h-14 transition-colors',
               active ? 'text-primary' : 'text-[var(--color-slate-body)]'
             )}
           >

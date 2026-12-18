@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   useReactTable,
   getCoreRowModel,
@@ -54,6 +54,9 @@ import {
   TableCell,
 } from '@/components/ui/table'
 import Pagination from '@/components/ui/pagination'
+import PullToRefresh from '@/components/PullToRefresh'
+import LoadMoreSentinel from '@/components/LoadMoreSentinel'
+import { usePagedList } from '@/hooks/usePagedList'
 import EmptyState from '@/components/EmptyState'
 import StatusTag from '@/components/StatusTag'
 import { DestroyApi, type DestroyQueryDTO } from '@/api/destroy'
@@ -83,13 +86,20 @@ export default function DestroyApproveView() {
   const [opinion, setOpinion] = useState('')
 
   /* ── 数据查询 ─────────────────────────────────────────────── */
-  const { data: pageData, isLoading } = useQuery({
-    queryKey: ['destroy', 'pending', query],
-    queryFn: () => DestroyApi.pendingPage(query),
+  // 筛选条件（不含页码）；电脑端分页，手机端滚动加载
+  const filters = useMemo(() => {
+    const { current: _c, size: _s, ...rest } = query
+    void _c
+    void _s
+    return rest
+  }, [query])
+  const list = usePagedList({
+    queryKey: ['destroy', 'pending', filters],
+    fetchPage: (current, size) => DestroyApi.pendingPage({ ...filters, current, size }),
+    pageSize: PAGE_SIZE,
+    getKey: (v) => `${v.recordId}-${v.year}`,
   })
-
-  const records = pageData?.records ?? []
-  const totalPages = Math.ceil((pageData?.total ?? 0) / PAGE_SIZE)
+  const { records, isLoading, totalPages } = list
 
   /* ── 审批 Mutations ───────────────────────────────────────── */
   const approveMutation = useMutation({
@@ -251,6 +261,7 @@ export default function DestroyApproveView() {
   /* ── 事件处理 ─────────────────────────────────────────────── */
   function handleSearch() {
     setQuery((prev) => ({ ...prev, current: 1 }))
+    list.setPage(1)
   }
 
   function handleReset() {
@@ -403,7 +414,7 @@ export default function DestroyApproveView() {
         {/* 统计栏 */}
         <div className="flex items-center justify-between border-b border-[var(--color-border-light)] px-5 py-3">
           <span className="text-sm text-slate-body">
-            共 <strong className="text-primary-dark">{pageData?.total ?? 0}</strong> 条记录
+            共 <strong className="text-primary-dark">{list.total}</strong> 条记录
           </span>
         </div>
 
@@ -449,8 +460,12 @@ export default function DestroyApproveView() {
           )}
         </div>
 
-        {/* 手机端卡片列表 */}
-        <div className={cn('grid grid-cols-1 gap-3 p-3', viewMode === 'card' ? 'md:grid-cols-2 lg:grid-cols-3' : 'md:hidden')}>
+        {/* 卡片列表（手机端始终显示；电脑端在卡片视图下显示） */}
+        <PullToRefresh
+          onRefresh={list.refresh}
+          enabled={list.isMobile}
+          className={cn('grid grid-cols-1 gap-3 p-3', viewMode === 'card' ? 'md:grid-cols-2 lg:grid-cols-3' : 'md:hidden')}
+        >
           {isLoading
             ? Array.from({ length: 4 }).map((_, i) => (
                 <div key={i} className="h-44 animate-pulse rounded-card bg-[var(--color-bg-soft)]" />
@@ -492,7 +507,7 @@ export default function DestroyApproveView() {
                     <div className="flex items-center gap-2 border-t border-[var(--color-border-light)] pt-2.5">
                       <Button
                         size="sm"
-                        className="flex-1 h-8 text-xs bg-red-500 hover:bg-red-600"
+                        className="flex-1 h-10 md:h-8 text-xs bg-red-500 hover:bg-red-600"
                         onClick={() => openConfirm(vol, 'approve')}
                       >
                         <CheckCircle2 size={13} className="mr-1" />
@@ -501,7 +516,7 @@ export default function DestroyApproveView() {
                       <Button
                         variant="outline"
                         size="sm"
-                        className="flex-1 h-8 text-xs"
+                        className="flex-1 h-10 md:h-8 text-xs"
                         onClick={() => openConfirm(vol, 'reject')}
                       >
                         <XCircle size={13} className="mr-1" />
@@ -510,15 +525,18 @@ export default function DestroyApproveView() {
                     </div>
                   </div>
                 ))}
-        </div>
+          {list.isMobile && records.length > 0 && (
+            <LoadMoreSentinel hasMore={list.hasMore} loading={list.loadingMore} onLoadMore={list.loadMore} />
+          )}
+        </PullToRefresh>
 
-        {/* 分页 */}
-        {totalPages > 1 && (
+        {/* 分页（电脑端） */}
+        {!list.isMobile && totalPages > 1 && (
           <div className="border-t border-[var(--color-border-light)] px-5 py-4">
             <Pagination
-              current={query.current ?? 1}
+              current={list.page}
               total={totalPages}
-              onChange={(p) => setQuery((prev) => ({ ...prev, current: p }))}
+              onChange={list.setPage}
             />
           </div>
         )}

@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.laikuang.archive.common.constant.ResultCode;
 import com.laikuang.archive.common.domain.PageQuery;
 import com.laikuang.archive.common.exception.BusinessException;
+import com.laikuang.archive.common.util.UploadFileValidator;
 import com.laikuang.archive.file.domain.converter.ArchiveFileConverter;
 import com.laikuang.archive.file.domain.dto.ArchiveFileSaveDTO;
 import com.laikuang.archive.file.domain.dto.ArchiveFileUpdateDTO;
@@ -149,8 +150,13 @@ public class ArchiveFileServiceImpl implements ArchiveFileService {
         if (multipart == null || multipart.isEmpty()) {
             throw new BusinessException(ResultCode.PARAM_ERROR, "上传文件不能为空");
         }
-        String originalName = StringUtils.cleanPath(
-                multipart.getOriginalFilename() == null ? "original" : multipart.getOriginalFilename());
+        String rawName = multipart.getOriginalFilename() == null ? "original" : multipart.getOriginalFilename();
+        // 只保留文件名部分，去掉客户端可能带上的目录
+        String originalName = StringUtils.getFilename(StringUtils.cleanPath(rawName));
+        if (!StringUtils.hasText(originalName)) {
+            throw new BusinessException(ResultCode.PARAM_ERROR, "非法文件名");
+        }
+        UploadFileValidator.validate(multipart, originalName);
         // 存储文件名：{recordId}_{原始文件名}，避免重名覆盖
         String storedName = recordId + "_" + originalName;
         try {

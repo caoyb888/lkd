@@ -128,7 +128,7 @@ export default function LoginView() {
                 <input
                   className="input"
                   autoComplete="username"
-                  placeholder="LK-0427"
+                  placeholder="请输入用户名"
                   {...register('username')}
                 />
               </div>

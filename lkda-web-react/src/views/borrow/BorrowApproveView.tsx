@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   useReactTable,
   getCoreRowModel,
@@ -54,6 +54,9 @@ import {
   TableCell,
 } from '@/components/ui/table'
 import Pagination from '@/components/ui/pagination'
+import PullToRefresh from '@/components/PullToRefresh'
+import LoadMoreSentinel from '@/components/LoadMoreSentinel'
+import { usePagedList } from '@/hooks/usePagedList'
 import EmptyState from '@/components/EmptyState'
 import StatusTag from '@/components/StatusTag'
 import { BorrowApi, type BorrowQueryDTO } from '@/api/borrow'
@@ -87,15 +90,24 @@ export default function BorrowApproveView() {
   const [selected, setSelected] = useState<BorrowVO | null>(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [opinion, setOpinion] = useState('')
+  /** review：批准/驳回都可选；reject：只填驳回原因（手机端卡片上的"驳回"） */
+  const [drawerMode, setDrawerMode] = useState<'review' | 'reject'>('review')
 
   /* ── 数据查询 ─────────────────────────────────────────────── */
-  const { data: pageData, isLoading } = useQuery({
-    queryKey: ['borrow', 'pending', query],
-    queryFn: () => BorrowApi.pendingList(query),
+  // 筛选条件（不含页码）；电脑端分页，手机端滚动加载
+  const filters = useMemo(() => {
+    const { current: _c, size: _s, ...rest } = query
+    void _c
+    void _s
+    return rest
+  }, [query])
+  const list = usePagedList({
+    queryKey: ['borrow', 'pending', filters],
+    fetchPage: (current, size) => BorrowApi.pendingList({ ...filters, current, size }),
+    pageSize: PAGE_SIZE,
+    getKey: (b) => b.borrowId,
   })
-
-  const records = pageData?.records ?? []
-  const totalPages = Math.ceil((pageData?.total ?? 0) / PAGE_SIZE)
+  const { records, isLoading, totalPages } = list
 
   /* ── 通过Mutation ─────────────────────────────────────────── */
   const passMutation = useMutation({
@@ -149,11 +161,22 @@ export default function BorrowApproveView() {
     })
   }
 
-  function openDrawer(borrow: BorrowVO) {
+  function openDrawer(borrow: BorrowVO, mode: 'review' | 'reject' = 'review') {
     setSelected(borrow)
     setOpinion('')
+    setDrawerMode(mode)
     setDrawerOpen(true)
   }
+
+  /** 手机端卡片上直接"批准"：意见选填，确认后提交 */
+  function quickPass(borrow: BorrowVO) {
+    if (!window.confirm(`确认批准 ${borrow.borrowerName || ''} 借阅「${borrow.volumeTitle}」${borrow.applyCount} 份？`)) return
+    passMutation.mutate({ borrowId: borrow.borrowId })
+  }
+  const busyId =
+    (passMutation.isPending && passMutation.variables?.borrowId) ||
+    (rejectMutation.isPending && rejectMutation.variables?.borrowId) ||
+    null
 
   /* ── 表格 ─────────────────────────────────────────────────── */
   const columnHelper = createColumnHelper<BorrowVO>()
@@ -245,6 +268,7 @@ export default function BorrowApproveView() {
   /* ── 筛选事件 ─────────────────────────────────────────────── */
   function handleSearch() {
     setQuery((prev) => ({ ...prev, current: 1 }))
+    list.setPage(1)
   }
 
   function handleReset() {
@@ -350,7 +374,7 @@ export default function BorrowApproveView() {
         {/* 统计栏 */}
         <div className="flex items-center justify-between border-b border-[var(--color-border-light)] px-5 py-3">
           <span className="text-sm text-slate-body">
-            共 <strong className="text-primary-dark">{pageData?.total ?? 0}</strong> 条记录
+            共 <strong className="text-primary-dark">{list.total}</strong> 条记录
           </span>
         </div>
 
@@ -396,8 +420,12 @@ export default function BorrowApproveView() {
           )}
         </div>
 
-        {/* 手机端卡片列表 */}
-        <div className={cn('grid grid-cols-1 gap-3 p-3', viewMode === 'card' ? 'md:grid-cols-2 lg:grid-cols-3' : 'md:hidden')}>
+        {/* 卡片列表（手机端始终显示；电脑端在卡片视图下显示） */}
+        <PullToRefresh
+          onRefresh={list.refresh}
+          enabled={list.isMobile}
+          className={cn('grid grid-cols-1 gap-3 p-3', viewMode === 'card' ? 'md:grid-cols-2 lg:grid-cols-3' : 'md:hidden')}
+        >
           {isLoading
             ? Array.from({ length: 4 }).map((_, i) => (
                 <div key={i} className="h-44 animate-pulse rounded-card bg-[var(--color-bg-soft)]" />
@@ -444,27 +472,70 @@ export default function BorrowApproveView() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 border-t border-[var(--color-border-light)] pt-2.5">
-                      <Button
-                        size="sm"
-                        className="flex-1 h-8 text-xs"
-                        onClick={() => openDrawer(borrow)}
-                      >
-                        <PenSquare size={13} className="mr-1" />
-                        审批
-                      </Button>
-                    </div>
+                    {borrow.reason && (
+                      <p className="mb-3 line-clamp-2 rounded bg-[var(--color-bg-soft)] px-2.5 py-1.5 text-xs text-slate-body">
+                        {borrow.reason}
+                      </p>
+                    )}
+
+                    {list.isMobile ? (
+                      <div className="grid grid-cols-3 gap-2 border-t border-[var(--color-border-light)] pt-2.5">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-10 text-xs"
+                          onClick={() => openDrawer(borrow)}
+                        >
+                          <PenSquare size={14} className="mr-1" />
+                          详情
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-10 text-xs text-slate-body"
+                          disabled={!!busyId}
+                          onClick={() => openDrawer(borrow, 'reject')}
+                        >
+                          <XCircle size={14} className="mr-1" />
+                          驳回
+                        </Button>
+                        <Button
+                          size="sm"
+                          className="h-10 text-xs"
+                          disabled={!!busyId && busyId !== borrow.borrowId}
+                          loading={busyId === borrow.borrowId && !drawerOpen}
+                          onClick={() => quickPass(borrow)}
+                        >
+                          <CheckCircle2 size={14} className="mr-1" />
+                          批准
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2 border-t border-[var(--color-border-light)] pt-2.5">
+                        <Button
+                          size="sm"
+                          className="flex-1 h-8 text-xs"
+                          onClick={() => openDrawer(borrow)}
+                        >
+                          <PenSquare size={13} className="mr-1" />
+                          审批
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 ))}
-        </div>
+          {list.isMobile && records.length > 0 && (
+            <LoadMoreSentinel hasMore={list.hasMore} loading={list.loadingMore} onLoadMore={list.loadMore} />
+          )}
+        </PullToRefresh>
 
-        {/* 分页 */}
-        {totalPages > 1 && (
+        {/* 分页（电脑端） */}
+        {!list.isMobile && totalPages > 1 && (
           <div className="border-t border-[var(--color-border-light)] px-5 py-4">
             <Pagination
-              current={query.current ?? 1}
+              current={list.page}
               total={totalPages}
-              onChange={(p) => setQuery((prev) => ({ ...prev, current: p }))}
+              onChange={list.setPage}
             />
           </div>
         )}
@@ -559,13 +630,16 @@ export default function BorrowApproveView() {
                 {/* 审批意见 */}
                 <div>
                   <label className="mb-1.5 block text-sm font-medium text-slate-title">
-                    审批意见
-                    <span className="ml-1 text-xs font-normal text-[var(--text-faint)]">（驳回时必填）</span>
+                    {drawerMode === 'reject' ? '驳回原因' : '审批意见'}
+                    <span className="ml-1 text-xs font-normal text-[var(--text-faint)]">
+                      {drawerMode === 'reject' ? '（必填）' : '（驳回时必填）'}
+                    </span>
                   </label>
                   <textarea
                     value={opinion}
                     onChange={(e) => setOpinion(e.target.value)}
-                    placeholder="请填写审批意见..."
+                    autoFocus={drawerMode === 'reject'}
+                    placeholder={drawerMode === 'reject' ? '请说明驳回原因，申请人会看到' : '请填写审批意见...'}
                     rows={3}
                     className={cn(
                       'w-full resize-none rounded-btn border border-[var(--color-border-light)] bg-[var(--color-bg-main)] px-3 py-2.5 text-sm text-[var(--color-slate-title)] placeholder:text-[var(--text-faint)] focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary'
@@ -581,19 +655,22 @@ export default function BorrowApproveView() {
               variant="outline"
               className="max-md:flex-1 text-slate-body"
               onClick={handleReject}
-              disabled={passMutation.isPending || rejectMutation.isPending}
+              disabled={drawerMode === 'review' && (passMutation.isPending || rejectMutation.isPending)}
+              loading={drawerMode === 'reject' && rejectMutation.isPending}
             >
               <XCircle size={16} className="mr-1.5" />
               驳回
             </Button>
-            <Button
-              className="max-md:flex-1"
-              loading={passMutation.isPending || rejectMutation.isPending}
-              onClick={handlePass}
-            >
-              <CheckCircle2 size={16} className="mr-1.5" />
-              批准
-            </Button>
+            {drawerMode === 'review' && (
+              <Button
+                className="max-md:flex-1"
+                loading={passMutation.isPending || rejectMutation.isPending}
+                onClick={handlePass}
+              >
+                <CheckCircle2 size={16} className="mr-1.5" />
+                批准
+              </Button>
+            )}
           </DrawerFooter>
         </DrawerContent>
       </Drawer>

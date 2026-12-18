@@ -1,12 +1,14 @@
-import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { FilePen, FolderOpen, Plus, Send, Trash2 } from 'lucide-react'
 
 import PageHeader from '@/components/PageHeader'
 import EmptyState from '@/components/EmptyState'
 import Pagination from '@/components/ui/pagination'
+import PullToRefresh from '@/components/PullToRefresh'
+import LoadMoreSentinel from '@/components/LoadMoreSentinel'
+import { usePagedList } from '@/hooks/usePagedList'
 import { Button } from '@/components/ui/button'
 import { VolumeApi } from '@/api/volume'
 import type { ArchiveVolumeListVO } from '@/types/vo'
@@ -17,15 +19,13 @@ const PAGE_SIZE = 20
 export default function VolumeDraftListView() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const [page, setPage] = useState(1)
-
-  const { data, isLoading } = useQuery({
-    queryKey: ['volume', 'drafts', page],
-    queryFn: () => VolumeApi.draftPage({ current: page, size: PAGE_SIZE }),
+  const list = usePagedList({
+    queryKey: ['volume', 'drafts'],
+    fetchPage: (current, size) => VolumeApi.draftPage({ current, size }),
+    pageSize: PAGE_SIZE,
+    getKey: (v) => `${v.recordId}-${v.year}`,
   })
-  const records = data?.records ?? []
-  const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+  const { records, total, isLoading, page, setPage, totalPages } = list
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ['volume'] })
@@ -68,7 +68,7 @@ export default function VolumeDraftListView() {
     (deleteMutation.isPending && deleteMutation.variables?.recordId)
 
   return (
-    <div className="pb-24 md:pb-6">
+    <PullToRefresh onRefresh={list.refresh} enabled={list.isMobile} className="pb-24 md:pb-6">
       <div className="mb-3 flex items-center justify-between gap-3">
         <PageHeader title="待归档" className="mb-0" />
         <Button onClick={() => navigate('/volume/edit')}>
@@ -144,7 +144,13 @@ export default function VolumeDraftListView() {
         </div>
       )}
 
-      {totalPages > 1 && <Pagination current={page} total={totalPages} onChange={setPage} />}
-    </div>
+      {list.isMobile ? (
+        records.length > 0 && (
+          <LoadMoreSentinel hasMore={list.hasMore} loading={list.loadingMore} onLoadMore={list.loadMore} />
+        )
+      ) : (
+        totalPages > 1 && <Pagination current={page} total={totalPages} onChange={setPage} />
+      )}
+    </PullToRefresh>
   )
 }

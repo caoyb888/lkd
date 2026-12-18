@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect, useRef } from 'react'
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -24,13 +24,15 @@ import PageHeader from '@/components/PageHeader'
 import ViewModeToggle from '@/components/ViewModeToggle'
 import Pagination from '@/components/ui/pagination'
 import { useViewMode } from '@/hooks/useViewMode'
+import { useMobile } from '@/hooks/useMobile'
+import LoadMoreSentinel from '@/components/LoadMoreSentinel'
 import { Button } from '@/components/ui/button'
 import { Table, TableHeader, TableBody, TableHead } from '@/components/ui/table'
 import StatusTag from '@/components/StatusTag'
 import EmptyState from '@/components/EmptyState'
 import FileEditDrawer from '@/components/file/FileEditDrawer'
 import FileDetailDrawer from '@/components/file/FileDetailDrawer'
-import { SortableTableRow, SortableCard } from '@/components/file/FileSortableItems'
+import { SortableTableRow, SortableCard, FileCard } from '@/components/file/FileSortableItems'
 import { VolumeApi } from '@/api/volume'
 import { FileApi, type FileSortDTO } from '@/api/file'
 import { useAuthStore } from '@/stores/authStore'
@@ -38,6 +40,10 @@ import type { ArchiveFileListVO } from '@/types/vo'
 import { cn } from '@/lib/utils'
 
 const PAGE_SIZE = 20
+/** 手机端每次多显示的条数（滚动到底自动追加） */
+const MOBILE_STEP = 30
+/** 手机端上移/下移连续点击时，最后一次点击后多久保存 */
+const SORT_SAVE_DELAY = 600
 const EMPTY_TEXT = '暂无卷内文件，点击「新建文件」开始录入'
 
 /* ── 页面组件 ───────────────────────────────────────────────── */
@@ -56,6 +62,7 @@ export default function FileListView() {
   const [editingFile, setEditingFile] = useState<ArchiveFileListVO | null>(null)
   const [detailTarget, setDetailTarget] = useState<ArchiveFileListVO | null>(null)
   const [viewMode, setViewMode] = useViewMode('lkda_file_view')
+  const isMobile = useMobile()
 
   /* ── 案卷详情 ─────────────────────────────────────────────── */
   const { data: volume, isLoading: volLoading } = useQuery({
@@ -110,26 +117,66 @@ export default function FileListView() {
     mutationFn: (items: FileSortDTO[]) => FileApi.batchSort(items),
     onSuccess: () => toast.success('排序已保存'),
     onError: () => toast.error('排序保存失败，已恢复原顺序'),
-    onSettled: refreshList,
+    onSettled: () => {
+      // 保存期间又有新的移动在排队时，不要用服务端旧顺序覆盖界面
+      if (!saveTimer.current) refreshList()
+    },
   })
 
-  function handleDragEnd(event: DragEndEvent) {
-    const { active, over } = event
-    if (!canEdit || !over || active.id === over.id) return
-    // 按 recordId 在全量列表中定位，翻页后下标同样正确
-    const oldIndex = fileList.findIndex((f) => f.recordId === active.id)
-    const newIndex = fileList.findIndex((f) => f.recordId === over.id)
-    if (oldIndex === -1 || newIndex === -1) return
+  /*
+   * 排序先更新界面，再延迟保存：连续点"上移/下移"只发一次请求，
+   * 避免多个请求乱序到达导致最终顺序错误。拖拽直接保存（delay=0）。
+   */
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => () => {
+    if (saveTimer.current) clearTimeout(saveTimer.current)
+  }, [])
 
-    const reordered = arrayMove(fileList, oldIndex, newIndex).map((f, i) => ({
+  /**
+   * 把 recordId 对应的文件移到 toIndex（或相对移动 delta）。
+   * 以缓存里的最新顺序为准，而不是本次渲染时的 fileList：
+   * 连续快速点击时第二次点击可能早于重新渲染，用旧列表计算会覆盖掉第一次的移动。
+   */
+  function applyOrder(recordId: number, target: { toIndex: number } | { delta: number }, delay: number) {
+    if (!canEdit) return
+    const current = queryClient.getQueryData<ArchiveFileListVO[]>(listKey) ?? fileList
+    const oldIndex = current.findIndex((f) => f.recordId === recordId)
+    if (oldIndex === -1) return
+    const newIndex = 'toIndex' in target ? target.toIndex : oldIndex + target.delta
+    if (newIndex === oldIndex || newIndex < 0 || newIndex >= current.length) return
+    const reordered = arrayMove(current, oldIndex, newIndex).map((f, i) => ({
       ...f,
       seqNo: i + 1,
     }))
+    queryClient.cancelQueries({ queryKey: listKey })
     queryClient.setQueryData(listKey, reordered)
-    sortMutation.mutate(
-      reordered.map((f) => ({ recordId: f.recordId, year: f.year, seqNo: f.seqNo }))
-    )
+
+    if (saveTimer.current) clearTimeout(saveTimer.current)
+    saveTimer.current = setTimeout(() => {
+      saveTimer.current = null
+      const latest = queryClient.getQueryData<ArchiveFileListVO[]>(listKey) ?? reordered
+      sortMutation.mutate(
+        latest.map((f) => ({ recordId: f.recordId, year: f.year, seqNo: f.seqNo }))
+      )
+    }, delay)
   }
+
+  function handleDragEnd(event: DragEndEvent) {
+    const { active, over } = event
+    if (!over || active.id === over.id) return
+    // 按 recordId 在全量列表中定位，翻页后下标同样正确
+    const newIndex = fileList.findIndex((f) => f.recordId === over.id)
+    if (newIndex === -1) return
+    applyOrder(Number(active.id), { toIndex: newIndex }, 0)
+  }
+
+  function moveBy(file: ArchiveFileListVO, delta: number) {
+    applyOrder(file.recordId, { delta }, SORT_SAVE_DELAY)
+  }
+
+  /* ── 手机端：不分页，滚动到底追加显示 ───────────────────────── */
+  const [mobileCount, setMobileCount] = useState(MOBILE_STEP)
+  const mobileFiles = useMemo(() => fileList.slice(0, mobileCount), [fileList, mobileCount])
 
   /* ── 增删改 ───────────────────────────────────────────────── */
   const deleteMutation = useMutation({
@@ -299,22 +346,42 @@ export default function FileListView() {
             </div>
           )}
 
-          {/* ── 手机端卡片列表 ─────────────────────────────────── */}
-          <div className="grid grid-cols-1 gap-3 md:hidden">
-            {filesLoading ? (
-              skeleton(4, 'h-40 rounded-card')
-            ) : fileList.length === 0 ? (
-              <EmptyState description={EMPTY_TEXT} />
-            ) : (
-              pagedFiles.map((file) => (
-                <SortableCard key={file.recordId} file={file} {...itemProps} />
-              ))
-            )}
-          </div>
-
-          {totalPages > 1 && <Pagination current={page} total={totalPages} onChange={setPage} />}
+          {totalPages > 1 && (
+            <div className="hidden md:block">
+              <Pagination current={page} total={totalPages} onChange={setPage} />
+            </div>
+          )}
         </SortableContext>
       </DndContext>
+
+      {/* ── 手机端卡片列表：上移/下移排序，滚动加载 ─────────────── */}
+      {isMobile && (
+        <div className="grid grid-cols-1 gap-3">
+          {filesLoading ? (
+            skeleton(4, 'h-40 rounded-card')
+          ) : fileList.length === 0 ? (
+            <EmptyState description={EMPTY_TEXT} />
+          ) : (
+            <>
+              {mobileFiles.map((file, i) => (
+                <FileCard
+                  key={file.recordId}
+                  file={file}
+                  {...itemProps}
+                  moveButtons
+                  onMoveUp={i > 0 ? () => moveBy(file, -1) : undefined}
+                  onMoveDown={i < fileList.length - 1 ? () => moveBy(file, 1) : undefined}
+                />
+              ))}
+              <LoadMoreSentinel
+                hasMore={mobileCount < fileList.length}
+                onLoadMore={() => setMobileCount((c) => c + MOBILE_STEP)}
+                endText={fileList.length > MOBILE_STEP ? '已显示全部文件' : null}
+              />
+            </>
+          )}
+        </div>
+      )}
 
       <FileEditDrawer
         open={editOpen}

@@ -66,7 +66,7 @@ export default function TopHeader({
   return (
     <header
       className={cn(
-        'h-[60px] flex-shrink-0 flex items-center justify-between px-4 sticky top-0 z-50 transition-colors duration-300 backdrop-blur-md border-b border-[var(--color-border-light)] text-[var(--color-slate-title)]'
+        'h-[calc(60px+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] flex-shrink-0 flex items-center justify-between sticky top-0 z-50 transition-colors duration-300 backdrop-blur-md border-b border-[var(--color-border-light)] text-[var(--color-slate-title)]'
       )}
       style={{
         background: 'color-mix(in oklch, var(--bg) 82%, transparent)',

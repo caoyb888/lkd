@@ -57,7 +57,7 @@ export default function AppLayout() {
             'print:!ml-0'
           )}
         >
-          <div className="p-3 md:p-4 pb-20 md:pb-4 min-h-full print:p-0">
+          <div className="p-3 md:p-4 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-4 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] md:px-4 min-h-full print:p-0">
             <ErrorBoundary>
               <Suspense fallback={<PageLoading />}>
                 <Outlet />

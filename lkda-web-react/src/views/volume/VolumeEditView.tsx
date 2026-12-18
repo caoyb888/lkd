@@ -15,6 +15,7 @@ import {
   Plus,
   Paperclip,
   ListOrdered,
+  ChevronDown,
 } from 'lucide-react'
 
 import PageHeader from '@/components/PageHeader'
@@ -40,6 +41,7 @@ import type { ArchiveFileListVO } from '@/types/vo'
 import { useAuthStore } from '@/stores/authStore'
 import { useDictStore } from '@/stores/dictStore'
 import { cn } from '@/lib/utils'
+import { useMobile } from '@/hooks/useMobile'
 
 /* ── 常量 ───────────────────────────────────────────────────── */
 const CURRENT_YEAR = new Date().getFullYear()
@@ -90,29 +92,74 @@ function joinArchiveNo(parts: (string | undefined)[], volumeNo: string) {
 }
 
 /* ── 表单区块组件 ───────────────────────────────────────────── */
+/**
+ * 表单区块。手机端 collapsible 区块可折叠，defaultCollapsed 只在手机端生效；
+ * 电脑端始终展开。折叠时在标题旁显示 collapsedHint（如"已填 2 项"）。
+ */
 function FormSection({
   title,
   subtitle,
+  collapsible,
+  defaultCollapsed,
+  collapsedHint,
   children,
 }: {
   title: string
   subtitle?: string
+  collapsible?: boolean
+  defaultCollapsed?: boolean
+  collapsedHint?: string
   children: React.ReactNode
 }) {
+  const isMobile = useMobile()
+  const [collapsed, setCollapsed] = useState(!!defaultCollapsed)
+  const canCollapse = !!collapsible && isMobile
+  const hidden = canCollapse && collapsed
+
+  const heading = (
+    <div className="flex items-center gap-2">
+      <div className="h-4 w-1 rounded-full bg-gradient-to-b from-primary to-primary-dark" />
+      <CardTitle className="text-base">{title}</CardTitle>
+      {subtitle && <span className="text-xs text-[var(--text-faint)]">{subtitle}</span>}
+      {hidden && collapsedHint && (
+        <span className="text-xs text-[var(--text-faint)]">· {collapsedHint}</span>
+      )}
+      {canCollapse && (
+        <ChevronDown
+          size={18}
+          className={cn(
+            'ml-auto text-[var(--text-faint)] transition-transform',
+            !collapsed && 'rotate-180'
+          )}
+        />
+      )}
+    </div>
+  )
+
   return (
     <Card className="shadow-card">
-      <CardHeader className="pb-3">
-        <div className="flex items-center gap-2">
-          <div className="h-4 w-1 rounded-full bg-gradient-to-b from-primary to-primary-dark" />
-          <CardTitle className="text-base">{title}</CardTitle>
-          {subtitle && (
-            <span className="text-xs text-[var(--text-faint)]">{subtitle}</span>
-          )}
-        </div>
+      <CardHeader className={cn('pb-3', hidden && 'pb-4')}>
+        {canCollapse ? (
+          <button
+            type="button"
+            aria-expanded={!collapsed}
+            onClick={() => setCollapsed((v) => !v)}
+            className="-my-2 w-full py-2 text-left"
+          >
+            {heading}
+          </button>
+        ) : (
+          heading
+        )}
       </CardHeader>
-      <CardContent>{children}</CardContent>
+      {!hidden && <CardContent>{children}</CardContent>}
     </Card>
   )
+}
+
+/** 已填写的字段数，用于折叠区块的提示 */
+function countFilled(values: unknown[]) {
+  return values.filter((v) => v !== undefined && v !== null && String(v).trim() !== '').length
 }
 
 /* ── 页面组件 ───────────────────────────────────────────────── */
@@ -399,7 +446,7 @@ export default function VolumeEditView() {
   }
 
   return (
-    <div className="p-4 md:p-6 pb-24 md:pb-6">
+    <div className="pb-24 md:p-6">
       {/* ── 页头 ─────────────────────────────────────────────── */}
       <div className="mb-4 flex items-center gap-3">
         <PageHeader title={isEdit ? '编辑案卷' : '新建案卷'} />
@@ -641,7 +688,7 @@ export default function VolumeEditView() {
         </FormSection>
 
         {/* ── 第二区：案卷描述 ───────────────────────────────── */}
-        <FormSection title="案卷描述">
+        <FormSection title="基本信息">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {/* 案卷题名（跨列） */}
             <div className="md:col-span-2 lg:col-span-3">
@@ -666,6 +713,12 @@ export default function VolumeEditView() {
                 disabled={readonly}
               />
             </div>
+          </div>
+        </FormSection>
+
+        {/* ── 期限与密级 ─────────────────────────────────────── */}
+        <FormSection title="期限与密级">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
 
             {/* 密级 */}
             <div>
@@ -761,7 +814,12 @@ export default function VolumeEditView() {
         </FormSection>
 
         {/* ── 第三区：流程信息 ───────────────────────────────── */}
-        <FormSection title="流程信息">
+        <FormSection
+          title="流程信息"
+          collapsible
+          defaultCollapsed
+          collapsedHint={`已填 ${countFilled(form.watch(['compiler', 'compileDate', 'reviewer', 'archiveDate']))} 项`}
+        >
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {/* 立卷人 */}
             <div>
@@ -820,7 +878,12 @@ export default function VolumeEditView() {
         </FormSection>
 
         {/* ── 第四区：备考 ───────────────────────────────────── */}
-        <FormSection title="备考">
+        <FormSection
+          title="备考"
+          collapsible
+          defaultCollapsed
+          collapsedHint={`已填 ${countFilled(form.watch(['remark', 'notes']))} 项`}
+        >
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {/* 备考说明 */}
             <div className="md:col-span-2">
@@ -940,30 +1003,36 @@ export default function VolumeEditView() {
           'md:sticky md:bottom-4 md:mx-auto md:mt-4 md:max-w-[1100px] md:rounded-card md:border md:px-6 md:py-4'
         )}
       >
-        <div className="flex items-center justify-end gap-3">
-          <Button variant="outline" onClick={() => navigate(-1)}>
-            <ArrowLeft size={16} className="mr-1.5" />
-            取消
+        {/* 手机端：返回只显示图标，两个主按钮平分剩余宽度，文字不换行 */}
+        <div className="flex items-center justify-end gap-2 md:gap-3">
+          <Button
+            variant="outline"
+            className="shrink-0 max-md:w-11 max-md:px-0"
+            aria-label="取消"
+            onClick={() => navigate(-1)}
+          >
+            <ArrowLeft size={16} className="md:mr-1.5" />
+            <span className="hidden md:inline">取消</span>
           </Button>
 
           {!readonly && (
             <>
               <Button
                 variant="outline"
-                className="border-primary text-primary hover:bg-[var(--color-bg-soft)] hover:text-primary-dark"
+                className="whitespace-nowrap border-primary text-primary hover:bg-[var(--color-bg-soft)] hover:text-primary-dark max-md:flex-1 max-md:px-2"
                 loading={saveMutation.isPending}
                 onClick={onSaveDraft}
               >
-                <FolderCheck size={16} className="mr-1.5" />
+                <FolderCheck size={16} className="mr-1.5 max-[374px]:hidden" />
                 保存草稿
               </Button>
               <Button
                 loading={submitMutation.isPending}
                 onClick={onSubmitForReview}
-                className="bg-gradient-to-r from-primary to-primary-dark hover:opacity-90"
+                className="whitespace-nowrap bg-gradient-to-r from-primary to-primary-dark hover:opacity-90 max-md:flex-1 max-md:px-2"
               >
                 提交审核
-                <ArrowRight size={16} className="ml-1.5" />
+                <ArrowRight size={16} className="ml-1.5 max-[374px]:hidden" />
               </Button>
             </>
           )}

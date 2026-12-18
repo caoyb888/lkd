@@ -1,4 +1,6 @@
 import { useState, useMemo } from 'react'
+import axios from 'axios'
+import { toast } from 'sonner'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -21,6 +23,8 @@ import { useDictStore } from '@/stores/dictStore'
 import { useBrandStore } from '@/stores/brandStore'
 import EmptyState from '@/components/EmptyState'
 import { cn } from '@/lib/utils'
+import { useMobile } from '@/hooks/useMobile'
+import { saveBlob, openBlankWindow, showBlobIn } from '@/lib/blob'
 
 /* ── 类型 ─────────────────────────────────────────────────────── */
 type TabKey = 'cover' | 'spine' | 'vol-catalogue' | 'file-catalogue'
@@ -51,6 +55,9 @@ export default function PrintPreviewView() {
 
   const [activeTab,  setActiveTab]  = useState<TabKey>('cover')
   const [downloading, setDownloading] = useState(false)
+  const isMobile = useMobile()
+  /** 手机端正在生成的 PDF 类型 */
+  const [pdfBusy, setPdfBusy] = useState<PrintType | null>(null)
 
   const lbl = (code: string, val?: string) =>
     (val ? dictStore.getLabel(code, val) || val : null) || '—'
@@ -68,9 +75,10 @@ export default function PrintPreviewView() {
   })
 
   const { data: files = [] } = useQuery({
-    queryKey: ['print', 'files', volume?.volumeNo, volume?.year],
-    queryFn:  () => FileApi.listByVolume(volume!.volumeNo, volume!.year),
-    enabled:  !!volume?.volumeNo && !!volume?.year,
+    queryKey: ['print', 'files', volume?.archiveNo, volume?.year],
+    // 卷内文件按档号关联（volumeNo 在不同类目下会重复）
+    queryFn:  () => FileApi.listByVolume(volume!.archiveNo, volume!.year),
+    enabled:  !!volume?.archiveNo && !!volume?.year,
   })
 
   const spineChars   = useMemo(() => (volume?.volumeTitle ?? '').split(''), [volume?.volumeTitle])
@@ -98,15 +106,110 @@ export default function PrintPreviewView() {
     try {
       const printType = TAB_TO_PRINT_TYPE[activeTab]
       const blob = await PrintApi.downloadPdf(id, volume.year, printType)
-      const url  = URL.createObjectURL(blob)
-      const a    = document.createElement('a')
-      a.href     = url
-      a.download = `档案_${volume.archiveNo}_${TAB_LABEL[activeTab]}.pdf`
-      a.click()
-      URL.revokeObjectURL(url)
+      saveBlob(blob, `档案_${volume.archiveNo}_${TAB_LABEL[activeTab]}.pdf`)
+    } catch (e) {
+      toastPdfError(e)
     } finally {
       setDownloading(false)
     }
+  }
+
+  /**
+   * 手机端：直接打开后端生成的 PDF（系统查看器里可分享、打印），不走网页打印预览。
+   * open=false 时下载保存。
+   */
+  async function handleMobilePdf(type: PrintType, label: string, open: boolean) {
+    if (!volume || pdfBusy) return
+    const win = open ? openBlankWindow() : null
+    setPdfBusy(type)
+    try {
+      const blob = await PrintApi.downloadPdf(id, volume.year, type)
+      const name = `档案_${volume.archiveNo}_${label}.pdf`
+      if (open) showBlobIn(win, blob, name)
+      else saveBlob(blob, name)
+    } catch (e) {
+      win?.close()
+      toastPdfError(e)
+    } finally {
+      setPdfBusy(null)
+    }
+  }
+
+  /* ── 手机端：PDF 列表 ─────────────────────────────────────── */
+  if (isMobile) {
+    const items: { type: PrintType; label: string; desc: string; icon: React.ElementType }[] = [
+      { type: 'all', label: '全部', desc: '封皮、侧脊、案卷目录、卷内文件目录', icon: Printer },
+      { type: 'cover', label: '封皮', desc: '档案盒封面', icon: FileText },
+      { type: 'spine', label: '侧脊', desc: '档案盒侧面标签', icon: BookMarked },
+      { type: 'volume-catalogue', label: '案卷目录', desc: '案卷基本信息', icon: Files },
+      { type: 'file-catalogue', label: '卷内文件目录', desc: `共 ${files.length} 件`, icon: List },
+    ]
+    return (
+      <div className="pb-6">
+        <button
+          onClick={() => navigate(-1)}
+          className="mb-3 flex items-center gap-1 text-sm font-medium text-primary"
+        >
+          <ArrowLeft size={16} />
+          返回
+        </button>
+        <PageHeader title="打印" />
+        {isLoading ? (
+          <div className="flex justify-center py-16">
+            <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+          </div>
+        ) : !volume ? (
+          <EmptyState description="未找到该案卷数据，请返回重试" />
+        ) : (
+          <>
+            <div className="mb-4 rounded-card border border-[var(--color-border-light)] bg-[var(--color-bg-main)] p-4 shadow-card">
+              <div className="font-mono text-xs font-semibold text-primary-dark">{volume.archiveNo}</div>
+              <div className="mt-1 text-sm font-medium text-slate-title">{volume.volumeTitle}</div>
+            </div>
+            <p className="mb-3 text-xs text-slate-body">
+              PDF 由服务器生成，格式与电脑端打印一致。打开后可用手机自带的分享或打印功能。
+            </p>
+            <ul className="space-y-2">
+              {items.map((it) => {
+                const Icon = it.icon
+                const busy = pdfBusy === it.type
+                return (
+                  <li
+                    key={it.type}
+                    className="flex items-center gap-3 rounded-card border border-[var(--color-border-light)] bg-[var(--color-bg-main)] p-3 shadow-card"
+                  >
+                    <Icon size={20} className="shrink-0 text-primary" />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm font-medium text-slate-title">{it.label}</div>
+                      <div className="truncate text-xs text-[var(--text-faint)]">{it.desc}</div>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-9"
+                      disabled={!!pdfBusy}
+                      aria-label={`下载${it.label} PDF`}
+                      onClick={() => handleMobilePdf(it.type, it.label, false)}
+                    >
+                      <Download size={14} />
+                    </Button>
+                    <Button
+                      size="sm"
+                      className="h-9"
+                      disabled={!!pdfBusy && !busy}
+                      loading={busy}
+                      onClick={() => handleMobilePdf(it.type, it.label, true)}
+                    >
+                      打开
+                    </Button>
+                  </li>
+                )
+              })}
+            </ul>
+          </>
+        )}
+      </div>
+    )
   }
 
   /* ── 渲染 ─────────────────────────────────────────────────── */
@@ -499,4 +602,9 @@ export default function PrintPreviewView() {
       `}</style>
     </div>
   )
+}
+
+/** 网络/HTTP 错误已由 http 拦截器提示，这里只补业务错误（JSON 包在 blob 里） */
+function toastPdfError(e: unknown) {
+  if (e instanceof Error && !axios.isAxiosError(e) && e.message) toast.error(e.message)
 }
