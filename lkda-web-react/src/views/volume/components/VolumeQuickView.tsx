@@ -116,7 +116,7 @@ export default function VolumeQuickView({ volume, statusValue, onClose }: Props)
                     <li key={f.recordId} className="flex items-baseline gap-3 py-2.5">
                       <span className="w-6 flex-shrink-0 text-[12px] text-[var(--text-faint)] num">{f.seqNo}</span>
                       <span className="flex-1 min-w-0 text-sm text-[var(--text)] truncate">{f.fileTitle}</span>
-                      {f.pages != null && (
+                      {f.pages > 0 && (
                         <span className="flex-shrink-0 text-[12px] text-[var(--text-faint)] num">{f.pages} 页</span>
                       )}
                     </li>
