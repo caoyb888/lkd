@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 
 import PageHeader from '@/components/PageHeader'
+import ApproveTabs from '@/views/approve/components/ApproveTabs'
 import ViewModeToggle from '@/components/ViewModeToggle'
 import { useViewMode } from '@/hooks/useViewMode'
 import { Button } from '@/components/ui/button'
@@ -325,10 +326,11 @@ export default function BorrowApproveView() {
     <div>
       {/* ── 电脑端：标题 + 检索区合并 ──────────────────────────── */}
       <div className="mb-3 hidden md:block">
-        <div className="mb-2 flex items-center gap-2">
+        <div className="mb-3 flex items-center gap-2">
           <h2 className="text-xl md:text-2xl font-semibold text-slate-title">借阅审批</h2>
           <ViewModeToggle value={viewMode} onChange={setViewMode} className="ml-auto" />
         </div>
+        <ApproveTabs className="mb-3" />
         <div className="rounded-card border border-[var(--color-border-light)] bg-[var(--color-bg-main)] px-4 py-2.5">
           <div className="flex items-center gap-2">
             <div className="flex-1 min-w-0">{filterForm}</div>
@@ -351,6 +353,7 @@ export default function BorrowApproveView() {
         title={<span className="flex items-center gap-2">借阅审批</span>}
         className="md:hidden"
       />
+      <ApproveTabs className="md:hidden mb-3 -mx-4 px-4" />
 
       {/* ── 手机端检索栏 ───────────────────────────────────────── */}
       <div className="mb-4 flex gap-2 md:hidden">
