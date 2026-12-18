@@ -4,7 +4,7 @@
 
 灵动档案系统是一个**前后端分离单体 MVC 架构**的企业级档案管理平台，实现"案卷-文件"两级传统档案的全生命周期管理。系统涵盖档案编目录入、借阅审批、生命周期流转、打印导出、安全审计等核心功能。
 
-> **前端目录约定**：当前系统使用的前端界面位于 `lkda-web-react/`（React 技术栈）。`lkda-web/`（Vue 技术栈）已弃用。今后所有页面修改均在 `lkda-web-react/` 目录下进行。
+> **前端目录约定**：前端只有 `lkda-web-react/`（React 技术栈），所有页面修改都在这里进行。旧 Vue 前端 `lkda-web/` 已删除，需要查阅时用 tag `vue-final` 找回（`git show vue-final:lkda-web/<路径>`）。
 
 > **品牌约定**：系统为通用档案系统，**严禁**在代码中硬编码单位名称、系统名称。品牌信息统一来自 `application.yml → archive.brand.*`（环境变量 `APP_NAME / ORG_NAME / COVER_SHORT / ARCHIVE_ROOM`），后端注入 `BrandProperties`，前端通过匿名接口 `GET /api/system/branding` 读取到 `brandStore`。图标源文件为 `lkda-web-react/public/logo.svg`，组件为 `BrandLogo`。
 
@@ -35,8 +35,7 @@
 | 持久层 | MyBatis-Plus | CRUD 简化 + 分页 + 条件构造器 |
 | 权限框架 | Sa-Token + JWT | 轻量单体鉴权，HttpOnly Cookie 或 Header |
 | 数据库 | MySQL 8.0 (InnoDB) | RANGE COLUMNS 年度物理分区 |
-| 前端（当前） | React 19 + TypeScript + Vite + Tailwind CSS | 主界面，路径 `lkda-web-react/` |
-| 前端（旧） | Vue 3 + Element Plus | 已弃用，路径 `lkda-web/` |
+| 前端 | React 19 + TypeScript + Vite + Tailwind CSS | 路径 `lkda-web-react/`，状态 zustand，请求 TanStack Query |
 | 对象转换 | MapStruct | 高性能 Entity/DTO/VO 互转 |
 | Excel | EasyExcel | 批量导入，严格格式校验 |
 | Word 打印 | poi-tl | 占位符模板渲染，导出 .docx |
@@ -274,7 +273,7 @@ log.info("[AUDIT-DESTROY] 操作用户ID: {}, 操作人: {}, 业务类型: 销�
 
 ## 数据字典前端缓存约定
 
-页面初始化时一次性请求所有字典数据，缓存于前端 Vuex / Pinia，录入时以 Element Plus `<el-select>` 展示，禁止每次输入触发字典请求。
+登录后一次性请求所有字典数据（`DictApi.allMap`），缓存在 zustand `dictStore`（持久化到 localStorage），组件通过 `useDict()` 的 `getItems / getChildren / getLabel` 取值，以下拉框展示；树形字典（一/二/三级类目）用 `getChildren(code, parentValue)` 联动过滤。禁止每次输入触发字典请求。
 
 ## Excel 批量导入规范
 

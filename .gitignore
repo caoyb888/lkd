@@ -31,7 +31,7 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
-lkda-web/dist/
+lkda-web-react/dist/
 *.local
 
 # Logs

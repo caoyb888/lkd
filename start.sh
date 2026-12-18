@@ -53,7 +53,7 @@ if [[ "$MODE" == "stop" ]]; then
     sleep 2
   fi
   # 停止前端 dev server
-  NODE_PIDS=$(pgrep -f "lkda-web.*vite" || true)
+  NODE_PIDS=$(pgrep -f "lkda-web-react.*vite" || true)
   if [[ -n "$NODE_PIDS" ]]; then
     echo -e "  停止前端 Node 进程: $NODE_PIDS"
     kill $NODE_PIDS 2>/dev/null || true
