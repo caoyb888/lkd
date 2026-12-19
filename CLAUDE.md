@@ -8,7 +8,7 @@
 
 > **品牌约定**：系统为通用档案系统，**严禁**在代码中硬编码单位名称、系统名称。品牌信息统一来自 `application.yml → archive.brand.*`（环境变量 `APP_NAME / ORG_NAME / COVER_SHORT / ARCHIVE_ROOM`），后端注入 `BrandProperties`，前端通过匿名接口 `GET /api/system/branding` 读取到 `brandStore`。图标源文件为 `lkda-web-react/public/logo.svg`，组件为 `BrandLogo`。
 
-> **界面规范（静谧深靛）**：单一浅色主题。颜色只用 `src/index.css` 的 CSS 变量与 Tailwind 的 `primary` / `primary-soft`；状态色固定为 已归档 `emerald-50/800`、待办 `amber-50/800`、逾期 `red-50/800`、草稿/销毁 `gray-100/600`、借阅中 `primary-soft`（红色只用于逾期和危险操作）。不用渐变、重阴影、标题图标；数字用 `num`（等宽数字）。
+> **界面规范（静谧深靛）**：单一浅色主题。颜色只用 `src/index.css` 的 CSS 变量与 Tailwind 的 `primary` / `primary-soft`；状态色固定为 已归档 `emerald-50/800`、待办 `amber-50/800`、逾期 `red-50/800`、草稿/销毁 `gray-100/600`、借阅中 `primary-soft`（红色只用于逾期和危险操作）。不用渐变、重阴影、标题图标；数字用 `num`（等宽数字）。**唯一例外是登录页**：允许 Blender 预渲染的 3D 流动背景视频、半透明玻璃卡片、柔和光效与为文字对比度加的极淡暗角，但色调限定静谧深靛色系（以 `--brand*` 变量为基准），仍不用重阴影；素材与场景脚本见 `design/login-3d/`。系统内页规范不变。
 
 ## 开发、测试与运行环境（强制执行）
 

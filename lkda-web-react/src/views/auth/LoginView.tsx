@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -18,7 +18,32 @@ const loginSchema = z.object({
 type LoginFormData = z.infer<typeof loginSchema>
 
 const inputCls =
-  'w-full h-11 px-3 rounded-btn border border-[var(--color-border-medium)] bg-[var(--surface)] text-[15px] text-[var(--text)] placeholder:text-[var(--text-faint)] outline-none focus:border-primary focus:ring-2 focus:ring-primary/20'
+  'w-full h-11 px-3 rounded-btn border border-[var(--color-border-medium)] bg-white/90 text-[15px] text-[var(--text)] placeholder:text-[var(--text-faint)] outline-none transition-colors focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/20'
+
+/*
+ * 背景素材（Blender 预渲染，场景脚本见 design/login-3d/）。
+ * 登录页是界面规范的唯一例外：允许 3D 流动背景、半透明玻璃卡片与柔和光效，色调限定静谧深靛。
+ */
+const ASSET = `${import.meta.env.BASE_URL}login/`
+const POSTER = `${ASSET}login-bg.jpg`
+const POSTER_MOBILE = `${ASSET}login-bg-mobile.jpg`
+
+/**
+ * 是否播放背景视频：仅宽屏（≥ lg）、未开启“减少动态效果”、未开启省流量时播放，
+ * 其余情况只显示静态海报，不下载视频。
+ */
+const MOTION_QUERY = '(min-width: 1024px) and (prefers-reduced-motion: no-preference)'
+
+function subscribeMotion(cb: () => void) {
+  const mql = window.matchMedia(MOTION_QUERY)
+  mql.addEventListener('change', cb)
+  return () => mql.removeEventListener('change', cb)
+}
+
+function canPlayVideo() {
+  const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
+  return window.matchMedia(MOTION_QUERY).matches && !conn?.saveData
+}
 
 export default function LoginView() {
   const navigate = useNavigate()
@@ -29,6 +54,8 @@ export default function LoginView() {
   const [loading, setLoading] = useState(false)
   const [shake, setShake] = useState(false)
   const [showPwd, setShowPwd] = useState(false)
+  const playVideo = useSyncExternalStore(subscribeMotion, canPlayVideo, () => false)
+  const [videoReady, setVideoReady] = useState(false)
 
   const {
     register,
@@ -55,110 +82,147 @@ export default function LoginView() {
   const showOrg = !!orgName && orgName !== appName
 
   return (
-    <div className="min-h-dvh flex bg-[var(--bg)]">
-      {/* 左侧品牌区（电脑端）：纯色深靛，不加装饰 */}
-      <aside className="hidden lg:flex w-[44%] max-w-[640px] flex-col justify-between bg-primary text-white p-12">
-        <div className="flex items-center gap-3">
-          <span className="rounded-[14px] bg-white/10 p-1">
-            <BrandLogo size={36} />
-          </span>
-          <span className="text-lg font-semibold">{appName}</span>
-        </div>
-        <div>
-          <h1 className="text-[32px] leading-tight font-semibold text-white">
-            案卷与文件
-            <br />
-            全生命周期管理
-          </h1>
-          <p className="mt-4 text-[15px] leading-relaxed text-white/70 max-w-[380px]">
-            编目著录、归档审批、借阅流转、打印与销毁审批，在电脑和手机上都能处理。
-          </p>
-        </div>
-        <p className="text-[13px] text-white/50">{showOrg ? orgName : ' '}</p>
-      </aside>
+    <div className="relative min-h-dvh overflow-hidden bg-primary-dark text-white">
+      {/* ---------- 背景：海报 + 循环视频（同一画面铺满全屏，左右不分区） ---------- */}
+      <div aria-hidden="true" className="absolute inset-0">
+        <picture>
+          <source media="(max-width: 1023px)" srcSet={POSTER_MOBILE} />
+          <img
+            src={POSTER}
+            alt=""
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+        </picture>
+        {playVideo && (
+          <video
+            className={cn(
+              'absolute inset-0 h-full w-full object-cover transition-opacity duration-700',
+              videoReady ? 'opacity-100' : 'opacity-0'
+            )}
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="auto"
+            poster={POSTER}
+            onCanPlay={() => setVideoReady(true)}
+          >
+            <source src={`${ASSET}login-bg.webm`} type="video/webm" />
+            <source src={`${ASSET}login-bg.mp4`} type="video/mp4" />
+          </video>
+        )}
+        {/* 极淡的暗角：只为保证文字对比度，不改变画面色调 */}
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_32%_45%,transparent_35%,rgb(var(--brand-strong-rgb)/0.55)_100%)]" />
+        <div className="absolute inset-0 bg-primary-dark/25 lg:bg-transparent" />
+      </div>
 
-      {/* 登录表单 */}
-      <main className="flex-1 flex items-center justify-center px-5 py-10 pt-[max(2.5rem,env(safe-area-inset-top))] pb-[max(2.5rem,env(safe-area-inset-bottom))]">
-        <div className="w-full max-w-[380px]">
-          <div className="flex flex-col items-center text-center lg:items-start lg:text-left mb-8">
-            <BrandLogo size={48} className="lg:hidden mb-4" />
-            <h2 className="text-2xl font-semibold">登录</h2>
-            <p className="mt-1.5 text-sm text-[var(--text-faint)]">
-              {showOrg ? `${orgName} · ${appName}` : appName}
+      {/* ---------- 前景 ---------- */}
+      <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-[1480px] flex-col px-5 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-8 lg:flex-row lg:items-stretch lg:px-14 lg:py-12">
+        {/* 品牌文案（电脑端在左，手机端在上） */}
+        <section className="flex flex-col items-center text-center lg:flex-1 lg:items-start lg:justify-between lg:pr-16 lg:text-left">
+          <div className="flex flex-col items-center gap-3 pt-8 lg:flex-row lg:pt-0">
+            <span className="rounded-[16px] bg-white/10 p-1 ring-1 ring-white/15 backdrop-blur-sm">
+              <BrandLogo size={40} />
+            </span>
+            <span className="text-lg font-semibold tracking-wide text-white">{appName}</span>
+          </div>
+
+          <div className="hidden lg:block">
+            <h1 className="text-[44px] font-semibold leading-[1.2] tracking-wide text-white">
+              案卷与文件
+              <br />
+              全生命周期管理
+            </h1>
+            <p className="mt-5 max-w-[420px] text-[16px] leading-relaxed text-white/75">
+              编目著录、归档审批、借阅流转、打印与销毁审批，在电脑和手机上都能处理。
             </p>
           </div>
 
-          <form
-            onSubmit={handleSubmit(onSubmit)}
-            noValidate
-            className={cn(
-              'rounded-card border border-[var(--line)] bg-[var(--surface)] p-6 space-y-5',
-              shake && 'animate-shake'
-            )}
-          >
-            <div>
-              <label htmlFor="login-username" className="block text-sm font-medium text-[var(--text)] mb-1.5">
-                用户名
-              </label>
-              <input
-                id="login-username"
-                className={cn(inputCls, errors.username && 'border-red-700')}
-                autoComplete="username"
-                autoCapitalize="none"
-                placeholder="请输入用户名"
-                {...register('username')}
-              />
-              {errors.username && (
-                <p className="mt-1.5 flex items-center gap-1 text-[13px] text-red-700">
-                  <AlertCircle size={13} />
-                  {errors.username.message}
-                </p>
-              )}
-            </div>
+          <p className="mt-2 text-[13px] text-white/60 lg:mt-0">{showOrg ? orgName : ' '}</p>
+        </section>
 
-            <div>
-              <label htmlFor="login-password" className="block text-sm font-medium text-[var(--text)] mb-1.5">
-                密码
-              </label>
-              <div className="relative">
-                <input
-                  id="login-password"
-                  className={cn(inputCls, 'pr-11', errors.password && 'border-red-700')}
-                  type={showPwd ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  placeholder="请输入密码"
-                  {...register('password')}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPwd(!showPwd)}
-                  aria-label={showPwd ? '隐藏密码' : '显示密码'}
-                  className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center rounded-btn text-[var(--text-faint)] hover:text-[var(--text)]"
-                >
-                  {showPwd ? <EyeOff size={17} /> : <Eye size={17} />}
-                </button>
-              </div>
-              {errors.password && (
-                <p className="mt-1.5 flex items-center gap-1 text-[13px] text-red-700">
-                  <AlertCircle size={13} />
-                  {errors.password.message}
-                </p>
+        {/* 玻璃登录卡片 */}
+        <main className="flex flex-1 items-center justify-center py-8 lg:w-[420px] lg:flex-none lg:py-0">
+          <div className="w-full max-w-[400px]">
+            <form
+              onSubmit={handleSubmit(onSubmit)}
+              noValidate
+              className={cn(
+                'space-y-5 rounded-[16px] border border-white/60 bg-white/[0.86] p-7 text-[var(--text)] ring-1 ring-primary-dark/5 backdrop-blur-xl backdrop-saturate-150 sm:p-8',
+                shake && 'animate-shake'
               )}
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full h-11 rounded-btn bg-primary text-white text-[15px] font-medium hover:bg-primary-hover active:bg-primary-dark disabled:opacity-70 inline-flex items-center justify-center gap-2"
             >
-              {loading && <Loader2 size={17} className="animate-spin" />}
-              {loading ? '登录中…' : '登录'}
-            </button>
-          </form>
+              <div className="mb-1">
+                <h2 className="text-2xl font-semibold">登录</h2>
+                <p className="mt-1.5 text-sm text-[var(--text-faint)]">
+                  {showOrg ? `${orgName} · ${appName}` : appName}
+                </p>
+              </div>
 
-          <p className="mt-6 text-center text-[13px] text-[var(--text-faint)]">忘记密码请联系档案管理员重置</p>
-        </div>
-      </main>
+              <div>
+                <label htmlFor="login-username" className="mb-1.5 block text-sm font-medium text-[var(--text)]">
+                  用户名
+                </label>
+                <input
+                  id="login-username"
+                  className={cn(inputCls, errors.username && 'border-red-700')}
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  placeholder="请输入用户名"
+                  {...register('username')}
+                />
+                {errors.username && (
+                  <p className="mt-1.5 flex items-center gap-1 text-[13px] text-red-700">
+                    <AlertCircle size={13} />
+                    {errors.username.message}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label htmlFor="login-password" className="mb-1.5 block text-sm font-medium text-[var(--text)]">
+                  密码
+                </label>
+                <div className="relative">
+                  <input
+                    id="login-password"
+                    className={cn(inputCls, 'pr-11', errors.password && 'border-red-700')}
+                    type={showPwd ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    placeholder="请输入密码"
+                    {...register('password')}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPwd(!showPwd)}
+                    aria-label={showPwd ? '隐藏密码' : '显示密码'}
+                    className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-btn text-[var(--text-faint)] hover:text-[var(--text)]"
+                  >
+                    {showPwd ? <EyeOff size={17} /> : <Eye size={17} />}
+                  </button>
+                </div>
+                {errors.password && (
+                  <p className="mt-1.5 flex items-center gap-1 text-[13px] text-red-700">
+                    <AlertCircle size={13} />
+                    {errors.password.message}
+                  </p>
+                )}
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-btn bg-primary text-[15px] font-medium text-white hover:bg-primary-hover active:bg-primary-dark disabled:opacity-70"
+              >
+                {loading && <Loader2 size={17} className="animate-spin" />}
+                {loading ? '登录中…' : '登录'}
+              </button>
+
+              <p className="text-center text-[13px] text-[var(--text-faint)]">忘记密码请联系档案管理员重置</p>
+            </form>
+          </div>
+        </main>
+      </div>
     </div>
   )
 }
