@@ -5,15 +5,15 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.laikuang.archive.approve.domain.converter.ArchiveApproveConverter;
+import com.laikuang.archive.approve.domain.dto.ApproveHistoryQuery;
 import com.laikuang.archive.approve.domain.entity.ArchiveApproveLog;
 import com.laikuang.archive.approve.domain.vo.ArchiveApproveLogVO;
 import com.laikuang.archive.approve.mapper.ArchiveApproveLogMapper;
 import com.laikuang.archive.approve.service.ArchiveApproveService;
 import com.laikuang.archive.common.constant.ApproveAction;
+import com.laikuang.archive.common.constant.ApproveBusinessType;
 import com.laikuang.archive.common.domain.PageQuery;
 import com.laikuang.archive.system.mapper.SysUserMapper;
-import com.laikuang.archive.volume.domain.entity.ArchiveVolume;
-import com.laikuang.archive.volume.mapper.ArchiveVolumeMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -37,7 +37,6 @@ public class ArchiveApproveServiceImpl implements ArchiveApproveService {
     private final ArchiveApproveLogMapper approveLogMapper;
     private final ArchiveApproveConverter converter;
     private final SysUserMapper sysUserMapper;
-    private final ArchiveVolumeMapper volumeMapper;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -79,60 +78,53 @@ public class ArchiveApproveServiceImpl implements ArchiveApproveService {
     }
 
     @Override
-    public IPage<ArchiveApproveLogVO> historyPage(PageQuery pageQuery, Integer businessType,
+    public IPage<ArchiveApproveLogVO> historyPage(PageQuery pageQuery, Integer businessType, String action,
                                                   String approverName, String keyword,
                                                   String dateFrom, String dateTo) {
-        Page<ArchiveApproveLog> page = new Page<>(pageQuery.getCurrent(), pageQuery.getPageSize());
-        LambdaQueryWrapper<ArchiveApproveLog> wrapper = new LambdaQueryWrapper<ArchiveApproveLog>()
-                .eq(businessType != null, ArchiveApproveLog::getBusinessType, businessType)
-                .orderByDesc(ArchiveApproveLog::getCreatedAt);
-
+        // 审批人、档号的筛选都放进 SQL，在分页之前完成：
+        // 之前先分页再在内存里过滤，审批人姓名还没填就比较，导致按审批人永远查不到、total 也不准。
+        ApproveHistoryQuery q = new ApproveHistoryQuery();
+        q.setBusinessType(businessType);
+        q.setAction(StringUtils.hasText(action) ? action.trim() : null);
         if (StringUtils.hasText(dateFrom)) {
-            wrapper.ge(ArchiveApproveLog::getCreatedAt,
-                    LocalDateTime.of(LocalDate.parse(dateFrom), LocalTime.MIN));
+            q.setDateFrom(LocalDateTime.of(LocalDate.parse(dateFrom), LocalTime.MIN));
         }
         if (StringUtils.hasText(dateTo)) {
-            wrapper.le(ArchiveApproveLog::getCreatedAt,
-                    LocalDateTime.of(LocalDate.parse(dateTo), LocalTime.MAX));
+            q.setDateTo(LocalDateTime.of(LocalDate.parse(dateTo), LocalTime.MAX));
         }
+        q.setApproverLike(toLike(approverName));
+        q.setKeywordLike(toLike(keyword));
 
-        IPage<ArchiveApproveLogVO> result = approveLogMapper.selectPage(page, wrapper)
-                .convert(converter::toVO);
-
-        // 补充审批人姓名与目标档号，并过滤 approverName / keyword
-        var records = result.getRecords();
-        if (StringUtils.hasText(approverName)) {
-            records.removeIf(vo -> vo.getApproverName() == null || !vo.getApproverName().contains(approverName));
-        }
-        if (StringUtils.hasText(keyword)) {
-            records.removeIf(vo -> vo.getTargetArchiveNo() == null || !vo.getTargetArchiveNo().contains(keyword));
-        }
-
-        for (ArchiveApproveLogVO vo : records) {
-            var user = sysUserMapper.selectById(vo.getApproverId());
-            if (user != null) {
-                vo.setApproverName(user.getNickname());
-            }
+        Page<ArchiveApproveLogVO> page = new Page<>(pageQuery.getCurrent(), pageQuery.getPageSize());
+        IPage<ArchiveApproveLogVO> result = approveLogMapper.selectHistoryPage(page, q);
+        for (ArchiveApproveLogVO vo : result.getRecords()) {
             vo.setActionName(resolveActionName(vo.getAction()));
             vo.setBusinessTypeLabel(resolveBusinessTypeLabel(vo.getBusinessType()));
-
-            // 尝试查询目标档号（仅对 volume 相关审批）
-            if (vo.getBusinessType() != null && vo.getBusinessType() != 4) {
-                ArchiveVolume volume = volumeMapper.selectById(vo.getTargetId());
-                if (volume != null) {
-                    vo.setTargetArchiveNo(volume.getArchiveNo());
-                }
-            }
         }
         return result;
     }
 
+    /** 转义 LIKE 通配符（MySQL 默认转义符为 \）并包成 %xxx%；空值返回 null 表示不筛选。 */
+    static String toLike(String text) {
+        if (!StringUtils.hasText(text)) {
+            return null;
+        }
+        String escaped = text.trim()
+                .replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_");
+        return "%" + escaped + "%";
+    }
+
     private String resolveBusinessTypeLabel(Integer businessType) {
+        if (businessType == null) {
+            return "审批";
+        }
         return switch (businessType) {
-            case 1 -> "归档审核";
-            case 2 -> "归档确认";
-            case 3 -> "借阅审批";
-            case 4 -> "销毁审批";
+            case ApproveBusinessType.ARCHIVE_REVIEW -> "归档审核";
+            case ApproveBusinessType.ARCHIVE_CONFIRM -> "归档确认";
+            case ApproveBusinessType.DESTROY_APPROVE -> "销毁审批";
+            case ApproveBusinessType.BORROW_APPROVE -> "借阅审批";
             default -> "审批";
         };
     }
@@ -142,6 +134,7 @@ public class ArchiveApproveServiceImpl implements ArchiveApproveService {
             case ApproveAction.PASS -> "通过";
             case ApproveAction.REJECT -> "驳回";
             case ApproveAction.BACK -> "退回";
+            case ApproveAction.APPLY -> "申请";
             default -> action;
         };
     }

@@ -35,13 +35,14 @@ public interface ArchiveApproveService {
      *
      * @param pageQuery    分页参数
      * @param businessType 业务类型筛选
-     * @param approverName 审批人姓名模糊
-     * @param keyword      档号关键词模糊
+     * @param action       审批动作筛选（PASS / REJECT / BACK / APPLY）
+     * @param approverName 审批人姓名或登录名模糊
+     * @param keyword      档号或审批人模糊（前端搜索框「档号 / 审批人」）
      * @param dateFrom     开始日期（yyyy-MM-dd）
      * @param dateTo       结束日期（yyyy-MM-dd）
      * @return 审批历史分页
      */
-    IPage<ArchiveApproveLogVO> historyPage(PageQuery pageQuery, Integer businessType,
+    IPage<ArchiveApproveLogVO> historyPage(PageQuery pageQuery, Integer businessType, String action,
                                              String approverName, String keyword,
                                              String dateFrom, String dateTo);
 }
